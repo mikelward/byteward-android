@@ -70,7 +70,8 @@ class UpdateBiometricsScreenTest : BitwardenComposeTest() {
             .assertIsDisplayed()
         composeTestRule
             .onNodeWithText(
-                text = "Confirm your biometrics again to keep using them to unlock Bitwarden.",
+                text = "We’ve made a security update. " +
+                    "Confirm your biometrics again to keep using them to unlock Byteward.",
             )
             .performScrollTo()
             .assertIsDisplayed()
