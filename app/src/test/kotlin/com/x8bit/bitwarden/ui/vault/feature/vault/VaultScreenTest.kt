@@ -1817,7 +1817,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         composeTestRule.onNodeWithText(text = "Set up autofill").assertIsDisplayed()
         composeTestRule
             .onNodeWithText(
-                text = "Bitwarden can suggest your passwords and other credentials when you " +
+                text = "Byteward can suggest your passwords and other credentials when you " +
                     "sign in to apps and websites.",
             )
             .assertIsDisplayed()
@@ -1883,7 +1883,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         composeTestRule.onNodeWithText(text = "Turn on autofill in Brave").assertIsDisplayed()
         composeTestRule
             .onNodeWithText(
-                text = "Brave needs one more setting before Bitwarden can fill your passwords.",
+                text = "Brave needs one more setting before Byteward can fill your passwords.",
             )
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(text = "Turn on in Brave").assertIsDisplayed()
