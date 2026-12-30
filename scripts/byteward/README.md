@@ -7,6 +7,8 @@ The Android launcher icons and logo drawables are generated from code:
   "byteward" wordmark are designed. Copy them across when they change.
 - `generate-icons.mjs`: writes the adaptive launcher icon layers, splash icon,
   app icon, small tinted icon and horizontal logo as vector drawables.
+- `generate-play-graphics.mjs`: writes Google Play's icon and feature graphic to
+  `play/`. Needs Playwright.
 
 ```sh
 node scripts/byteward/generate-icons.mjs

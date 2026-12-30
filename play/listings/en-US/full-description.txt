@@ -1,0 +1,25 @@
+Byteward is an unofficial password manager app for Bitwarden accounts, built from Bitwarden's open source Android app.
+
+You need an account on bitwarden.com, bitwarden.eu or your own Bitwarden server.
+
+WHAT IT DOES
+• Fills in your logins in apps and browsers
+• Saves passkeys and signs in with them
+• Generates strong passwords, passphrases and usernames
+• Stores logins, cards, identities and secure notes
+• Unlocks with your fingerprint or face, a PIN or your master password
+
+WHAT BYTEWARD ADDS
+• A default username for new logins
+
+PRIVATE BY DESIGN
+Your vault is encrypted on your phone before it syncs, so the server never sees your passwords. Byteward has no servers of its own: the app talks to the Bitwarden server you choose.
+
+GOOD TO KNOW
+• There are no push notifications. Changes from your other devices appear when the app syncs, and requests to log in with a device are in the app's settings.
+• Byteward can use Android's Accessibility Service to find login fields in older apps and browsers. This is optional, and only for filling in your logins.
+
+OPEN SOURCE
+The code is licensed under the GPL version 3: https://github.com/mikelward/byteward-android
+
+Byteward is not affiliated with, endorsed by or supported by Bitwarden, Inc. Bitwarden is a trademark of Bitwarden, Inc.

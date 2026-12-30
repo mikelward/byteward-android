@@ -1,0 +1,43 @@
+name: play-listing
+
+# Keeps Byteward's Google Play listing the same as play/: icon, feature
+# graphic, title and descriptions. Releases are release.yml's.
+on:
+  push:
+    branches: [main]
+    paths:
+      - play/**
+      - scripts/byteward/publish-play-listing.mjs
+      - .github/workflows/play-listing.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: play-listing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the Google Play listing
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    # Shared with release.yml's upload: Play drops one edit when another is
+    # committed. Each workflow runs one at a time, so neither can push the
+    # other out of the queue.
+    concurrency:
+      group: google-play
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Publish what changed
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/byteward/publish-play-listing.mjs

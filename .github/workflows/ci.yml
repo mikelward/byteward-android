@@ -74,6 +74,8 @@ jobs:
           python3 scripts/byteward/release_notes_test.py
           python3 scripts/byteward/delete_old_debug_releases_test.py
           python3 scripts/publish_github_release_test.py
+          node --test scripts/byteward/publish-play-listing.test.mjs
+          node scripts/byteward/publish-play-listing.mjs --check
 
       # Upstream's composite setup: JDK, Gradle, Ruby and the Android NDK.
       - name: Setup Android Build
