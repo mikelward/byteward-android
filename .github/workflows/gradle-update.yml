@@ -1,0 +1,62 @@
+name: gradle-update
+
+# One batched dependency pull request, twice a week, from the shared
+# mikelward/gradle-update workflow: every gradle/libs.versions.toml entry
+# moves to the newest stable release within its current major version.
+#
+# Pinned to a reviewed commit, unlike the fleet's other consumers, because
+# this is a password manager: a change to gradle-update reaches this
+# repository only when someone reads it and moves the pin.
+#
+# Setup, once:
+#   - Create an environment named `update` holding UPDATE_APP_ID and
+#     UPDATE_APP_PRIVATE_KEY, and install that GitHub App on this repository.
+#     Without them, GitHub starts no checks on the batch's pull request.
+#
+# The Bitwarden SDK (com.bitwarden:sdk-android) is never bumped here: it isn't
+# in a repository the tool reads, and it has to match upstream's code, so it
+# moves only when upstream is merged.
+on:
+  schedule:
+    # Wednesdays and Saturdays at 05:23 UTC. Each repository has its own
+    # minute, so the fleet's batches don't reach Maven Central together and
+    # get rate-limited.
+    - cron: '23 5 * * 3,6'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: gradle-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    uses: mikelward/gradle-update/.github/workflows/gradle-update.yml@b3c473fdef57e6954aec611b16560933a9663388 # main, 2026-12-29
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      issues: write
+    # The publish job reads the App credential from the `update` environment,
+    # and an environment secret reaches a called workflow no other way.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    with:
+      # Upstream locks the build's own dependencies, so nothing Gradle
+      # evaluates works until the lockfiles match the new versions, and the
+      # shared workflow regenerates only after its checks. The lockfile step
+      # is therefore the real test here: it fails the run if a plugin can't
+      # be resolved or applied. Compiling needs the Bitwarden SDK from GitHub
+      # Packages, which this job's token can't read, so ci.yml and test.yml
+      # build and test the pull request.
+      checks: |
+        ./gradlew --version
+      regenerate: |
+        ./gradlew buildEnvironment dependencies --write-locks
+      regenerated-files: |
+        buildscript-gradle.lockfile
+        gradle.lockfile
+        settings-gradle.lockfile
+      # Nothing to dispatch: opened as the App, the pull request starts its
+      # own checks.
+      ci-workflow: ''
