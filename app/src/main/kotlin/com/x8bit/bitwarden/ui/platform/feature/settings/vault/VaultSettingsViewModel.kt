@@ -68,6 +68,7 @@ class VaultSettingsViewModel @Inject constructor(
         VaultSettingsAction.BackClick -> handleBackClicked()
         VaultSettingsAction.ExportVaultClick -> handleExportVaultClicked()
         VaultSettingsAction.FoldersButtonClick -> handleFoldersButtonClicked()
+        VaultSettingsAction.DuplicateLoginsClick -> handleDuplicateLoginsClicked()
         VaultSettingsAction.ImportItemsClick -> handleImportItemsClicked()
         VaultSettingsAction.ImportLoginsCardCtaClick -> handleImportLoginsCardClicked()
         VaultSettingsAction.ImportLoginsCardDismissClick -> handleImportLoginsCardDismissClicked()
@@ -131,6 +132,10 @@ class VaultSettingsViewModel @Inject constructor(
         sendEvent(VaultSettingsEvent.NavigateToFolders)
     }
 
+    private fun handleDuplicateLoginsClicked() {
+        sendEvent(VaultSettingsEvent.NavigateToDuplicateLogins)
+    }
+
     private fun handleImportItemsClicked() {
         if (!buildInfoManager.isFdroid &&
             policyManager.getActivePolicies(PolicyType.ORGANIZATION_DATA_OWNERSHIP).isEmpty()
@@ -180,6 +185,11 @@ sealed class VaultSettingsEvent {
     data object NavigateToFolders : VaultSettingsEvent()
 
     /**
+     * Byteward: Navigate to the Duplicate logins screen.
+     */
+    data object NavigateToDuplicateLogins : VaultSettingsEvent()
+
+    /**
      * Shows a snackbar with the given [data].
      */
     data class ShowSnackbar(val data: BitwardenSnackbarData) : VaultSettingsEvent(), BackgroundEvent
@@ -203,6 +213,11 @@ sealed class VaultSettingsAction {
      * Indicates that the user clicked the Folders button.
      */
     data object FoldersButtonClick : VaultSettingsAction()
+
+    /**
+     * Byteward: Indicates that the user clicked the Duplicate logins button.
+     */
+    data object DuplicateLoginsClick : VaultSettingsAction()
 
     /**
      * Indicates that the user clicked the Import Items button.

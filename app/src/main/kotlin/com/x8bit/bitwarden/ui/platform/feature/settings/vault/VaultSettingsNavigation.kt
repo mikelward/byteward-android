@@ -8,12 +8,14 @@ import com.x8bit.bitwarden.ui.platform.feature.settings.SettingsGraph
 /**
  * Add the Vault Settings screen to the navigation entries.
  */
+@Suppress("LongParameterList")
 fun EntryProviderScope<SettingsGraph>.vaultSettingsDestination(
     onNavigateBack: () -> Unit,
     onNavigateToExportVault: () -> Unit,
     onNavigateToFolders: () -> Unit,
     onNavigateToImportLogins: () -> Unit,
     onNavigateToImportItems: () -> Unit,
+    onNavigateToDuplicateLogins: () -> Unit,
 ) {
     pushEntry<SettingsGraph.VaultSettingsRoute> {
         VaultSettingsScreen(
@@ -22,6 +24,7 @@ fun EntryProviderScope<SettingsGraph>.vaultSettingsDestination(
             onNavigateToFolders = onNavigateToFolders,
             onNavigateToImportLogins = onNavigateToImportLogins,
             onNavigateToImportItems = onNavigateToImportItems,
+            onNavigateToDuplicateLogins = onNavigateToDuplicateLogins,
         )
     }
 }

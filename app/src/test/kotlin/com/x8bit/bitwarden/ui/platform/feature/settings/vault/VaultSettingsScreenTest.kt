@@ -28,6 +28,7 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
     private var onNavigateBackCalled = false
     private var onNavigateToExportVaultCalled = false
     private var onNavigateToFoldersCalled = false
+    private var onNavigateToDuplicateLoginsCalled = false
     private val mutableEventFlow = bufferedMutableSharedFlow<VaultSettingsEvent>()
     private val mutableStateFlow = MutableStateFlow(DEFAULT_STATE)
 
@@ -46,6 +47,7 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
                 onNavigateToFolders = { onNavigateToFoldersCalled = true },
                 onNavigateToImportLogins = { onNavigateToImportLoginsCalled = true },
                 onNavigateToImportItems = { onNavigateToImportItemsCalled = true },
+                onNavigateToDuplicateLogins = { onNavigateToDuplicateLoginsCalled = true },
             )
         }
     }
@@ -81,6 +83,18 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
     fun `NavigateToFolders should call onNavigateToFolders`() {
         mutableEventFlow.tryEmit(VaultSettingsEvent.NavigateToFolders)
         assertTrue(onNavigateToFoldersCalled)
+    }
+
+    @Test
+    fun `duplicate logins click should send DuplicateLoginsClick`() {
+        composeTestRule.onNodeWithText("Duplicate logins").performClick()
+        verify { viewModel.trySendAction(VaultSettingsAction.DuplicateLoginsClick) }
+    }
+
+    @Test
+    fun `NavigateToDuplicateLogins should call onNavigateToDuplicateLogins`() {
+        mutableEventFlow.tryEmit(VaultSettingsEvent.NavigateToDuplicateLogins)
+        assertTrue(onNavigateToDuplicateLoginsCalled)
     }
 
     @Test

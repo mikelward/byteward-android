@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Byteward: the "Duplicate logins" screen in Settings > Vault. -->
+<resources>
+    <string name="duplicate_logins">Duplicate logins</string>
+    <string name="no_duplicate_logins">No duplicate logins</string>
+    <plurals name="number_of_logins">
+        <item quantity="one">%1$d login</item>
+        <item quantity="other">%1$d logins</item>
+    </plurals>
+    <string name="the_ones_you_choose_become_one_login">The ones you choose become one login. The extra copies go to the trash.</string>
+    <string name="logins_to_merge">Logins to merge</string>
+    <string name="password_to_keep">Password to keep</string>
+    <string name="authenticator_key_to_keep">Authenticator key to keep</string>
+    <string name="old_authenticator_key">Old authenticator key</string>
+    <string name="merge">Merge</string>
+    <string name="logins_merged">Logins merged</string>
+    <string name="could_not_open_these_logins">Couldn’t open these logins</string>
+    <string name="could_not_merge_the_logins">Couldn’t merge the logins</string>
+    <string name="these_logins_have_changed">These logins have changed. Check them again before you merge them.</string>
+    <string name="some_extra_copies_are_not_in_the_trash">The logins were merged, but some extra copies couldn’t be moved to the trash. Merge them again to finish.</string>
+</resources>
