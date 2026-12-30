@@ -44,6 +44,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -177,6 +178,53 @@ class GeneratorRepositoryTest {
             coVerify(exactly = 0) {
                 passwordHistoryDiskSource.insertPasswordHistory(any())
             }
+        }
+
+    @Test
+    fun `generatePassword should start with the start character and save it`() = runTest {
+        val request = mockk<PasswordGeneratorRequest>()
+        val savedPassword = slot<PasswordHistoryView>()
+        val history = PasswordHistory(password = "encrypted", lastUsedDate = fixedClock.instant())
+        coEvery { authDiskSource.userState?.activeUserId } returns "testUserId"
+        coEvery { generatorSdkSource.generatePassword(request) } returns "aB3xK9".asSuccess()
+        coEvery {
+            vaultSdkSource.encryptPasswordHistory(any(), capture(savedPassword))
+        } returns history.asSuccess()
+        coEvery { passwordHistoryDiskSource.insertPasswordHistory(any()) } just runs
+
+        val result = repository.generatePassword(
+            passwordGeneratorRequest = request,
+            shouldSave = true,
+            startCharacter = '/',
+        )
+
+        assertEquals(GeneratedPasswordResult.Success("/aB3xK9"), result)
+        assertEquals("/aB3xK9", savedPassword.captured.password)
+    }
+
+    @Test
+    fun `generatePassphrase should start with the start character and save it`() =
+        runTest {
+            val request = mockk<PassphraseGeneratorRequest>()
+            val savedPassword = slot<PasswordHistoryView>()
+            val history = PasswordHistory(
+                password = "encrypted",
+                lastUsedDate = fixedClock.instant(),
+            )
+            coEvery { authDiskSource.userState?.activeUserId } returns "testUserId"
+            coEvery { generatorSdkSource.generatePassphrase(request) } returns "a-b-c".asSuccess()
+            coEvery {
+                vaultSdkSource.encryptPasswordHistory(any(), capture(savedPassword))
+            } returns history.asSuccess()
+            coEvery { passwordHistoryDiskSource.insertPasswordHistory(any()) } just runs
+
+            val result = repository.generatePassphrase(
+                passphraseGeneratorRequest = request,
+                startCharacter = '_',
+            )
+
+            assertEquals(GeneratedPassphraseResult.Success("_a-b-c"), result)
+            assertEquals("_a-b-c", savedPassword.captured.password)
         }
 
     @Test

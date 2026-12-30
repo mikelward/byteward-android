@@ -112,9 +112,11 @@ class GeneratorRepositoryImpl(
     override suspend fun generatePassword(
         passwordGeneratorRequest: PasswordGeneratorRequest,
         shouldSave: Boolean,
+        startCharacter: Char?,
     ): GeneratedPasswordResult =
         generatorSdkSource
             .generatePassword(passwordGeneratorRequest)
+            .map { startCharacter?.toString().orEmpty() + it }
             .fold(
                 onSuccess = { generatedPassword ->
                     val passwordHistoryView = PasswordHistoryView(
@@ -134,9 +136,11 @@ class GeneratorRepositoryImpl(
 
     override suspend fun generatePassphrase(
         passphraseGeneratorRequest: PassphraseGeneratorRequest,
+        startCharacter: Char?,
     ): GeneratedPassphraseResult =
         generatorSdkSource
             .generatePassphrase(passphraseGeneratorRequest)
+            .map { startCharacter?.toString().orEmpty() + it }
             .fold(
                 onSuccess = { generatedPassphrase ->
                     val passwordHistoryView = PasswordHistoryView(

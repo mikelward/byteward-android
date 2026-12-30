@@ -42,18 +42,22 @@ interface GeneratorRepository {
     /**
      * Attempt to generate a password based on specifications in [passwordGeneratorRequest].
      * The [shouldSave] flag determines if the password is saved for future reference
-     * or generated for temporary use.
+     * or generated for temporary use. Byteward: The password starts with the [startCharacter], if
+     * there is one, in addition to the length that is requested.
      */
     suspend fun generatePassword(
         passwordGeneratorRequest: PasswordGeneratorRequest,
         shouldSave: Boolean,
+        startCharacter: Char? = null,
     ): GeneratedPasswordResult
 
     /**
-     * Attempt to generate a passphrase.
+     * Attempt to generate a passphrase. Byteward: It starts with the [startCharacter], if there is
+     * one.
      */
     suspend fun generatePassphrase(
         passphraseGeneratorRequest: PassphraseGeneratorRequest,
+        startCharacter: Char? = null,
     ): GeneratedPassphraseResult
 
     /**

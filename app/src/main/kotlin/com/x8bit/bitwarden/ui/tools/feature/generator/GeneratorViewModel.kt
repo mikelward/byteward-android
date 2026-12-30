@@ -34,6 +34,7 @@ import com.x8bit.bitwarden.data.tools.generator.repository.model.GeneratedPlusAd
 import com.x8bit.bitwarden.data.tools.generator.repository.model.GeneratedRandomWordUsernameResult
 import com.x8bit.bitwarden.data.tools.generator.repository.model.GeneratorResult
 import com.x8bit.bitwarden.data.tools.generator.repository.model.PasscodeGenerationOptions
+import com.x8bit.bitwarden.data.tools.generator.repository.model.START_CHARACTERS
 import com.x8bit.bitwarden.data.tools.generator.repository.model.UsernameGenerationOptions
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.CatchAllEmail
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias
@@ -446,6 +447,7 @@ class GeneratorViewModel @AssistedInject constructor(
                         capitalizeEnabled = policy.capitalize != true,
                         includeNumber = options.allowIncludeNumber || policy.includeNumber == true,
                         includeNumberEnabled = policy.includeNumber != true,
+                        startCharacter = options.validStartCharacter,
                     )
                 }
             }
@@ -471,6 +473,7 @@ class GeneratorViewModel @AssistedInject constructor(
                         minSpecial = max(options.minSpecial, policy.minSpecial ?: 0),
                         minSpecialAllowed = policy.minSpecial ?: 0,
                         avoidAmbiguousChars = options.allowAmbiguousChar,
+                        startCharacter = options.validStartCharacter,
                     )
                 }
             }
@@ -542,6 +545,7 @@ class GeneratorViewModel @AssistedInject constructor(
             hasLowercase = password.useLowercase,
             allowSpecial = password.useSpecialChars,
             minSpecial = password.minSpecial,
+            startCharacter = password.startCharacter?.toString(),
         )
         generatorRepository.savePasscodeGenerationOptions(newOptions)
     }
@@ -555,6 +559,7 @@ class GeneratorViewModel @AssistedInject constructor(
             wordSeparator = passphrase.wordSeparator?.toString().orEmpty(),
             allowCapitalize = passphrase.capitalize,
             allowIncludeNumber = passphrase.includeNumber,
+            startCharacter = passphrase.startCharacter?.toString(),
         )
         generatorRepository.savePasscodeGenerationOptions(newOptions)
     }
@@ -695,7 +700,9 @@ class GeneratorViewModel @AssistedInject constructor(
             uppercase = password.useCapitals,
             numbers = password.useNumbers,
             special = password.useSpecialChars,
-            length = max(password.computedMinimumLength, password.length).toUByte(),
+            // Byteward: the start character is added to what this asks for.
+            length = (max(password.computedMinimumLength, password.length) -
+                password.startCharacterLength).toUByte(),
             avoidAmbiguous = password.avoidAmbiguousChars,
             minLowercase = null,
             minUppercase = null,
@@ -704,7 +711,11 @@ class GeneratorViewModel @AssistedInject constructor(
         )
         val shouldSave = !password.isUserInteracting
 
-        val result = generatorRepository.generatePassword(request, shouldSave)
+        val result = generatorRepository.generatePassword(
+            passwordGeneratorRequest = request,
+            shouldSave = shouldSave,
+            startCharacter = password.startCharacter,
+        )
         sendAction(GeneratorAction.Internal.UpdateGeneratedPasswordResult(result))
     }
 
@@ -716,7 +727,10 @@ class GeneratorViewModel @AssistedInject constructor(
             includeNumber = passphrase.includeNumber,
         )
 
-        val result = generatorRepository.generatePassphrase(request)
+        val result = generatorRepository.generatePassphrase(
+            passphraseGeneratorRequest = request,
+            startCharacter = passphrase.startCharacter,
+        )
         sendAction(GeneratorAction.Internal.UpdateGeneratedPassphraseResult(result))
     }
 
@@ -957,6 +971,10 @@ class GeneratorViewModel @AssistedInject constructor(
             is GeneratorAction.MainType.Password.ToggleAvoidAmbiguousCharactersChange -> {
                 handleToggleAmbiguousChars(action)
             }
+
+            is GeneratorAction.MainType.Password.StartCharacterChange -> {
+                handlePasswordStartCharacterChange(action)
+            }
         }
     }
 
@@ -1049,6 +1067,13 @@ class GeneratorViewModel @AssistedInject constructor(
         }
     }
 
+    private fun handlePasswordStartCharacterChange(
+        action: GeneratorAction.MainType.Password.StartCharacterChange,
+    ) {
+        updatePasswordType { it.copy(startCharacter = action.startCharacter) }
+        updatePasswordLength()
+    }
+
     //endregion Password Specific Handlers
 
     //region Passphrase Specific Handlers
@@ -1071,6 +1096,10 @@ class GeneratorViewModel @AssistedInject constructor(
 
             is GeneratorAction.MainType.Passphrase.WordSeparatorTextChange -> {
                 handleWordSeparatorTextInputChange(action)
+            }
+
+            is GeneratorAction.MainType.Passphrase.StartCharacterChange -> {
+                handlePassphraseStartCharacterChange(action)
             }
         }
     }
@@ -1111,6 +1140,12 @@ class GeneratorViewModel @AssistedInject constructor(
                 action.wordSeparator
             passphraseType.copy(wordSeparator = newWordSeparator)
         }
+    }
+
+    private fun handlePassphraseStartCharacterChange(
+        action: GeneratorAction.MainType.Passphrase.StartCharacterChange,
+    ) {
+        updatePassphraseType { it.copy(startCharacter = action.startCharacter) }
     }
 
     //endregion Passphrase Specific Handlers
@@ -2043,6 +2078,7 @@ data class GeneratorState(
          * @property maxSpecialAllowed The maximum number of special characters permitted.
          * @property avoidAmbiguousChars Whether to avoid characters that look similar.
          * @property ambiguousCharsEnabled Whether to allow ambiguous characters.
+         * @property startCharacter Byteward: What the password starts with, if anything.
          * @property isUserInteracting Indicates whether the user is currently interacting
          * with a control. This flag can be used to prevent unnecessary updates or
          * processing during continuous interaction.
@@ -2068,9 +2104,15 @@ data class GeneratorState(
             val maxSpecialAllowed: Int = PASSWORD_COUNTER_MAX,
             val avoidAmbiguousChars: Boolean = false,
             val ambiguousCharsEnabled: Boolean = true,
+            val startCharacter: Char? = null,
             val isUserInteracting: Boolean = false,
         ) : MainType() {
             override val mainTypeOption: MainTypeOption get() = MainTypeOption.PASSWORD
+
+            /**
+             * Byteward: How much of the length the [startCharacter] takes.
+             */
+            val startCharacterLength: Int get() = if (startCharacter == null) 0 else 1
 
             /**
              * The computed minimum length for the generated Password
@@ -2084,7 +2126,8 @@ data class GeneratorState(
                     val minimumSpecial = if (useSpecialChars) max(1, minSpecial) else 0
                     return max(
                         minLength,
-                        minLowercase + minUppercase + minimumNumbers + minimumSpecial,
+                        minLowercase + minUppercase + minimumNumbers + minimumSpecial +
+                            startCharacterLength,
                     )
                 }
 
@@ -2109,6 +2152,7 @@ data class GeneratorState(
          * @property wordSeparator The character used to separate words in the passphrase.
          * @property capitalize Whether to capitalize the first letter of each word.
          * @property includeNumber Whether to include a numbers in the passphrase.
+         * @property startCharacter Byteward: What the passphrase starts with, if anything.
          */
         @Parcelize
         data class Passphrase(
@@ -2120,6 +2164,7 @@ data class GeneratorState(
             val capitalizeEnabled: Boolean = true,
             val includeNumber: Boolean = false,
             val includeNumberEnabled: Boolean = true,
+            val startCharacter: Char? = null,
         ) : MainType() {
             override val mainTypeOption: MainTypeOption get() = MainTypeOption.PASSPHRASE
 
@@ -2548,6 +2593,13 @@ sealed class GeneratorAction {
             data class ToggleAvoidAmbiguousCharactersChange(
                 val avoidAmbiguousChars: Boolean,
             ) : Password()
+
+            /**
+             * Byteward: Fired when the user chooses what passwords start with.
+             *
+             * @property startCharacter The character, or `null` for none.
+             */
+            data class StartCharacterChange(val startCharacter: Char?) : Password()
         }
 
         /**
@@ -2582,6 +2634,13 @@ sealed class GeneratorAction {
              * @property includeNumber The new value of the "include number" toggle.
              */
             data class ToggleIncludeNumberChange(val includeNumber: Boolean) : Passphrase()
+
+            /**
+             * Byteward: Fired when the user chooses what passphrases start with.
+             *
+             * @property startCharacter The character, or `null` for none.
+             */
+            data class StartCharacterChange(val startCharacter: Char?) : Passphrase()
         }
 
         /**
@@ -2917,6 +2976,9 @@ private fun GeneratorState.MainType.Password.enforceAtLeastOneToggleOn(): Genera
     } else {
         this
     }
+
+private val PasscodeGenerationOptions.validStartCharacter: Char?
+    get() = startCharacter?.singleOrNull()?.takeIf { it in START_CHARACTERS }
 
 private val PasscodeGenerationOptions?.passcodeType: GeneratorState.MainType
     get() = when (this?.type) {

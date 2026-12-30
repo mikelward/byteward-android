@@ -78,9 +78,11 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.platform.manager.model.AppResumeScreenData
 import com.x8bit.bitwarden.data.platform.manager.util.AppResumeStateManager
 import com.x8bit.bitwarden.data.platform.manager.util.RegisterScreenDataOnLifecycleEffect
+import com.x8bit.bitwarden.data.tools.generator.repository.model.START_CHARACTERS
 import com.x8bit.bitwarden.ui.platform.composition.LocalAppResumeStateManager
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Passphrase.Companion.PASSPHRASE_MAX_NUMBER_OF_WORDS
@@ -916,6 +918,15 @@ private fun PasswordTypeContent(
             modifier = Modifier
                 .fillMaxWidth(),
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        StartCharacterItem(
+            startCharacter = passwordTypeState.startCharacter,
+            onStartCharacterChange = passwordHandlers.onPasswordStartCharacterChange,
+            modifier = Modifier
+                .fillMaxWidth(),
+        )
     }
 }
 
@@ -1044,6 +1055,29 @@ private fun PasswordAvoidAmbiguousCharsToggleItem(
     )
 }
 
+/**
+ * Byteward: Chooses what generated passwords and passphrases start with.
+ */
+@Composable
+private fun StartCharacterItem(
+    startCharacter: Char?,
+    onStartCharacterChange: (Char?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val none = stringResource(id = BitwardenString.none)
+    BitwardenMultiSelectButton(
+        label = stringResource(id = R.string.start_with),
+        options = (listOf(none) + START_CHARACTERS.map { it.toString() }).toImmutableList(),
+        selectedOption = startCharacter?.toString() ?: none,
+        onOptionSelected = { option ->
+            onStartCharacterChange(option.singleOrNull()?.takeIf { it in START_CHARACTERS })
+        },
+        supportingText = stringResource(id = R.string.helps_hide_passwords_in_bug_reports),
+        cardStyle = CardStyle.Full,
+        modifier = modifier.testTag(tag = "StartCharacterPicker"),
+    )
+}
+
 //endregion PasswordType Composables
 
 //region PassphraseType Composables
@@ -1092,6 +1126,16 @@ private fun PassphraseTypeContent(
             onPassphraseIncludeNumberToggleChange = passphraseHandlers
                 .onPassphraseIncludeNumberToggleChange,
             enabled = passphraseTypeState.includeNumberEnabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .standardHorizontalMargin(),
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        StartCharacterItem(
+            startCharacter = passphraseTypeState.startCharacter,
+            onStartCharacterChange = passphraseHandlers.onPassphraseStartCharacterChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .standardHorizontalMargin(),

@@ -126,6 +126,16 @@ private val CODE_WORD = Regex(
         """|[A-Z]\w+#\w+|\d+(?:\.\d+)+[+]\w+|\w+/\*|\*\.[\w.-]+""",
 )
 
+/**
+ * A generated password or passphrase that starts with a "/", "_" or "-" the user chose in the
+ * generator. The other characters on offer are in [PASSWORD_SYMBOLS]. Passwords need a letter and
+ * a digit, and passphrases at least three words, to tell them from file paths and names in code.
+ */
+private val GENERATED_WORD = Regex(
+    """[/_-](?:(?=\D*\d)(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9@]{7,}""" +
+        """|[A-Za-z]+\d?(?:([_.-])[A-Za-z]+\d?)(?:\1[A-Za-z]+\d?)+)""",
+)
+
 private val NAMED_CARD_NUMBER = Regex(
     """(?i)(\b(?:card_?)?number\\*"?\s*[=:]\s*\\*"?)(\d(?:[ -]?\d){11,18})(?!\d)""",
 )
@@ -133,7 +143,8 @@ private val NAMED_CARD_NUMBER = Regex(
 /**
  * Hides what is clearly a password, PIN, token, key or card security code in [text], and all but
  * the last four digits of long numbers. A word with a symbol that passwords often have is hidden
- * too, unless it is clearly code. Everything else is kept, so a bug report stays useful.
+ * too, unless it is clearly code, and so is one that looks like it came from the generator with a
+ * start character. Everything else is kept, so a bug report stays useful.
  *
  * This finds secrets by their name or their shape, so it can miss one that has neither. Masking
  * text that is masked already changes nothing.
@@ -159,6 +170,7 @@ internal fun maskSecrets(text: String): String {
  * Whether this word has a password's symbols, other than the "!" or "?" that ends a sentence.
  */
 private fun String.isPasswordLike(): Boolean {
+    if (GENERATED_WORD.matches(trimEnd('!', '?', '.'))) return true
     val word = if (any { it.isDigit() }) this else trimEnd('!', '?', '.')
     return word.any { it in PASSWORD_SYMBOLS } &&
         word.any { it.isLetterOrDigit() } &&

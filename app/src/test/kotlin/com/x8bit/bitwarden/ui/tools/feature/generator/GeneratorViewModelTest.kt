@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -1465,6 +1466,92 @@ class GeneratorViewModelTest : BaseViewModelTest() {
 
                 assertEquals(expectedState, viewModel.stateFlow.value)
             }
+
+        @Test
+        fun `StartCharacterChange should be saved and counted in the length`() = runTest {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.SliderLengthChange(
+                    length = 20,
+                    isUserInteracting = false,
+                ),
+            )
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.StartCharacterChange(startCharacter = '/'),
+            )
+
+            assertEquals(
+                GeneratorState.MainType.Password(length = 20, startCharacter = '/'),
+                viewModel.stateFlow.value.selectedType,
+            )
+            assertEquals(
+                "/",
+                fakeGeneratorRepository.getPasscodeGenerationOptions()?.startCharacter,
+            )
+            assertEquals('/', fakeGeneratorRepository.startCharacter)
+            fakeGeneratorRepository.assertEqualsStoredRequest(
+                PasswordGeneratorRequest(
+                    lowercase = true,
+                    uppercase = true,
+                    numbers = true,
+                    special = false,
+                    length = 19.toUByte(),
+                    avoidAmbiguous = false,
+                    minLowercase = null,
+                    minUppercase = null,
+                    minNumber = 1.toUByte(),
+                    minSpecial = 1.toUByte(),
+                ),
+            )
+        }
+
+        @Test
+        fun `StartCharacterChange should leave room for the required characters`() = runTest {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.SliderLengthChange(
+                    length = 5,
+                    isUserInteracting = false,
+                ),
+            )
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.MinNumbersCounterChange(minNumbers = 3),
+            )
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.StartCharacterChange(startCharacter = '/'),
+            )
+
+            // 1 uppercase + 1 lowercase + 3 numbers + the start character
+            assertEquals(
+                GeneratorState.MainType.Password(length = 6, minNumbers = 3, startCharacter = '/'),
+                viewModel.stateFlow.value.selectedType,
+            )
+        }
+
+        @Test
+        fun `the start character should be kept for passphrases, until None is chosen`() = runTest {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.StartCharacterChange(startCharacter = '/'),
+            )
+            viewModel.trySendAction(
+                GeneratorAction.MainTypeOptionSelect(GeneratorState.MainTypeOption.PASSPHRASE),
+            )
+
+            assertEquals(
+                GeneratorState.MainType.Passphrase(startCharacter = '/'),
+                viewModel.stateFlow.value.selectedType,
+            )
+            assertEquals('/', fakeGeneratorRepository.startCharacter)
+
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Passphrase.StartCharacterChange(startCharacter = null),
+            )
+
+            assertEquals(
+                GeneratorState.MainType.Passphrase(),
+                viewModel.stateFlow.value.selectedType,
+            )
+            assertNull(fakeGeneratorRepository.startCharacter)
+            assertNull(fakeGeneratorRepository.getPasscodeGenerationOptions()?.startCharacter)
+        }
 
         @Test
         fun `Turning off all toggles should automatically turn on useLowercase`() = runTest {

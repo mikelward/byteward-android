@@ -23,6 +23,8 @@ import kotlinx.serialization.Serializable
  * @property wordSeparator The character used to separate words in the passphrase.
  * @property allowCapitalize Indicates whether to use capitals in the passphrase.
  * @property allowIncludeNumber Indicates whether to include numbers in the passphrase.
+ * @property startCharacter Byteward: What generated passwords and passphrases start with, if
+ * anything. One of [START_CHARACTERS].
  */
 @Serializable
 data class PasscodeGenerationOptions(
@@ -74,6 +76,11 @@ data class PasscodeGenerationOptions(
 
     @SerialName("includeNumber")
     val allowIncludeNumber: Boolean,
+
+    // Byteward: for passwords and passphrases
+
+    @SerialName("startCharacter")
+    val startCharacter: String? = null,
 ) {
     /**
      * Represents different Passcode types.
@@ -87,6 +94,11 @@ data class PasscodeGenerationOptions(
         PASSPHRASE,
     }
 }
+
+/**
+ * Byteward: The characters that generated passwords can start with.
+ */
+const val START_CHARACTERS: String = "/!\$_&+-#*"
 
 @Keep
 private class PasscodeTypeSerializer :

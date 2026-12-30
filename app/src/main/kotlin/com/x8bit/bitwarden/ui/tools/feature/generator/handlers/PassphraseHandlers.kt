@@ -15,6 +15,7 @@ data class PassphraseHandlers(
     val onPassphraseWordSeparatorChange: (Char?) -> Unit,
     val onPassphraseCapitalizeToggleChange: (Boolean) -> Unit,
     val onPassphraseIncludeNumberToggleChange: (Boolean) -> Unit,
+    val onPassphraseStartCharacterChange: (Char?) -> Unit,
 ) {
     @Suppress("UndocumentedPublicClass")
     companion object {
@@ -50,6 +51,13 @@ data class PassphraseHandlers(
                 viewModel.trySendAction(
                     GeneratorAction.MainType.Passphrase.ToggleIncludeNumberChange(
                         includeNumber = shouldIncludeNumber,
+                    ),
+                )
+            },
+            onPassphraseStartCharacterChange = { startCharacter ->
+                viewModel.trySendAction(
+                    GeneratorAction.MainType.Passphrase.StartCharacterChange(
+                        startCharacter = startCharacter,
                     ),
                 )
             },
