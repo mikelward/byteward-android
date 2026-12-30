@@ -232,7 +232,9 @@ class AboutScreenTest : BitwardenComposeTest() {
     fun `on NavigateToPrivacyPolicy should call launchUri on IntentManager`() {
         mutableEventFlow.tryEmit(AboutEvent.NavigateToPrivacyPolicy)
         verify {
-            intentManager.launchUri("https://bitwarden.com/privacy".toUri())
+            intentManager.launchUri(
+                "https://github.com/mikelward/byteward-android/blob/main/docs/PRIVACY.md".toUri(),
+            )
         }
     }
 

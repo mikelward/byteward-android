@@ -21,11 +21,12 @@ class LogsManagerImpl(
     private val nonfatalErrorTree: NonfatalErrorTree = NonfatalErrorTree()
 
     override var isEnabled: Boolean
-        get() = settingsRepository.isCrashLoggingEnabled
+        get() = HAS_CRASH_REPORTS && settingsRepository.isCrashLoggingEnabled
         set(value) {
-            settingsRepository.isCrashLoggingEnabled = value
-            Firebase.crashlytics.isCrashlyticsCollectionEnabled = value
-            if (value) {
+            val isOn = HAS_CRASH_REPORTS && value
+            settingsRepository.isCrashLoggingEnabled = isOn
+            Firebase.crashlytics.isCrashlyticsCollectionEnabled = isOn
+            if (isOn) {
                 Timber.plant(nonfatalErrorTree)
             } else if (Timber.forest().contains(nonfatalErrorTree)) {
                 Timber.uproot(nonfatalErrorTree)
@@ -33,6 +34,7 @@ class LogsManagerImpl(
         }
 
     override fun setUserData(userId: String?, environmentType: Environment.Type) {
+        if (!HAS_CRASH_REPORTS) return
         Firebase.crashlytics.setUserId(userId.orEmpty())
         Firebase.crashlytics.setCustomKey(
             if (userId == null) "PreAuthRegion" else "Region",
@@ -51,7 +53,8 @@ class LogsManagerImpl(
         if (BuildConfig.HAS_LOGS_ENABLED) {
             Timber.plant(Timber.DebugTree())
         }
-        isEnabled = settingsRepository.isCrashLoggingEnabled
+        // Also turns off crash reports for users who had them on.
+        isEnabled = isEnabled
     }
 
     private inner class NonfatalErrorTree : Timber.Tree() {
