@@ -681,25 +681,37 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun `defaultLoginUsername should pull from and update SettingsDiskSource`() {
+    fun `default login usernames should pull from and update SettingsDiskSource`() {
         fakeAuthDiskSource.userState = null
-        assertNull(settingsRepository.defaultLoginUsername)
+        assertNull(settingsRepository.getDefaultLoginUsername(organizationId = null))
 
         fakeAuthDiskSource.userState = MOCK_USER_STATE
-        fakeSettingsDiskSource.storeDefaultLoginUsername(
-            userId = USER_ID,
-            username = "me@example.com",
-        )
-        assertEquals("me@example.com", settingsRepository.defaultLoginUsername)
+        listOf(null, "organizationId").forEach { organizationId ->
+            fakeSettingsDiskSource.storeDefaultLoginUsername(
+                userId = USER_ID,
+                organizationId = organizationId,
+                username = "me@example.com",
+            )
+            assertEquals(
+                "me@example.com",
+                settingsRepository.getDefaultLoginUsername(organizationId = organizationId),
+            )
 
-        settingsRepository.defaultLoginUsername = "  you@example.com "
-        assertEquals(
-            "you@example.com",
-            fakeSettingsDiskSource.getDefaultLoginUsername(userId = USER_ID),
-        )
+            settingsRepository.storeDefaultLoginUsername(
+                organizationId = organizationId,
+                username = "  you@example.com ",
+            )
+            assertEquals(
+                "you@example.com",
+                fakeSettingsDiskSource.getDefaultLoginUsername(USER_ID, organizationId),
+            )
 
-        settingsRepository.defaultLoginUsername = "   "
-        assertNull(fakeSettingsDiskSource.getDefaultLoginUsername(userId = USER_ID))
+            settingsRepository.storeDefaultLoginUsername(
+                organizationId = organizationId,
+                username = "   ",
+            )
+            assertNull(fakeSettingsDiskSource.getDefaultLoginUsername(USER_ID, organizationId))
+        }
     }
 
     @Test

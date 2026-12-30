@@ -18,6 +18,8 @@ import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
 import com.bitwarden.ui.platform.manager.IntentManager
 import com.bitwarden.ui.platform.manager.util.startSystemAccessibilitySettingsActivity
 import com.bitwarden.ui.platform.manager.util.startSystemAutofillSettingsActivity
+import com.bitwarden.ui.platform.resource.BitwardenString
+import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.assertNoDialogExists
 import com.x8bit.bitwarden.data.autofill.model.AutofillPromptStatus
 import com.x8bit.bitwarden.data.autofill.model.browser.BrowserPackage
@@ -1053,7 +1055,13 @@ private val DEFAULT_STATE: AutoFillState = AutoFillState(
     showInlineAutofillOption = true,
     showPasskeyManagementRow = true,
     defaultUriMatchType = UriMatchType.DOMAIN,
-    defaultLoginUsername = "",
+    defaultLoginUsernames = persistentListOf(
+        DefaultLoginUsername(
+            organizationId = null,
+            vaultName = BitwardenString.my_vault.asText(),
+            username = "me@example.com",
+        ),
+    ),
     showAutofillActionCard = false,
     showBrowserAutofillActionCard = false,
     isAutofillOffBannerEnabled = false,

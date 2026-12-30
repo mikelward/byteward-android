@@ -122,10 +122,17 @@ interface SettingsRepository : FlightRecorderManager {
     var defaultUriMatchType: UriMatchType
 
     /**
-     * The username (typically an email address) to prefill when the current user creates a new
-     * login, or `null` if none is set. Blank values are stored as `null`.
+     * The username (typically an email address) the current user chose for new logins in the vault
+     * of the given [organizationId], or in their own vault when it is `null`. Returns `null` when
+     * they haven't chosen one.
      */
-    var defaultLoginUsername: String?
+    fun getDefaultLoginUsername(organizationId: String?): String?
+
+    /**
+     * Stores the username the current user chose for new logins in the vault of the given
+     * [organizationId], or in their own vault when it is `null`. Blank values are stored as `null`.
+     */
+    fun storeDefaultLoginUsername(organizationId: String?, username: String?)
 
     /**
      * Whether biometric unlocking is enabled for the current user.

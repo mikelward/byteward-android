@@ -145,6 +145,22 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
                 Spacer(modifier = Modifier.height(height = 16.dp))
             }
         }
+        val shouldShowVaultChoice = isAddItemMode && state.common.shouldShowVaultChoice
+        if (shouldShowVaultChoice) {
+            item {
+                VaultChoice(
+                    owners = state.common.availableOwners,
+                    selectedOwner = state.common.selectedOwner,
+                    onOwnerSelected = commonTypeHandlers.onOwnerSelected,
+                    modifier = Modifier
+                        .testTag(tag = "ItemVaultChoice")
+                        .fillMaxWidth()
+                        .standardHorizontalMargin(),
+                )
+                Spacer(modifier = Modifier.height(height = 16.dp))
+            }
+        }
+
         if (isAddItemMode) {
             item {
                 BitwardenListHeaderText(
@@ -198,7 +214,9 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
                     focusManager.clearFocus()
                     commonTypeHandlers.onSelectOrAddFolderForItem()
                 },
-                cardStyle = if (isAddItemMode && state.common.hasOrganizations) {
+                cardStyle = if (
+                    isAddItemMode && state.common.hasOrganizations && !shouldShowVaultChoice
+                ) {
                     CardStyle.Top(dividerPadding = 0.dp)
                 } else {
                     CardStyle.Full
@@ -210,8 +228,17 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
             )
         }
 
-        if (isAddItemMode && state.common.hasOrganizations) {
-            val collections = state.common.selectedOwner?.collections.orEmpty()
+        val collections = state.common.selectedOwner?.collections.orEmpty()
+        if (shouldShowVaultChoice && collections.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(height = 16.dp))
+            }
+            collectionItemsSelector(
+                collectionList = collections,
+                onCollectionSelect = commonTypeHandlers.onCollectionSelect,
+                isCollectionsTitleVisible = true,
+            )
+        } else if (isAddItemMode && state.common.hasOrganizations && !shouldShowVaultChoice) {
             item {
                 BitwardenTextSelectionButton(
                     label = stringResource(id = BitwardenString.vault),

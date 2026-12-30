@@ -129,6 +129,7 @@ class SettingsDiskSourceTest {
         )
         settingsDiskSource.storeDefaultLoginUsername(
             userId = userId,
+            organizationId = null,
             username = "me@example.com",
         )
         settingsDiskSource.storeAutoCopyTotpDisabled(
@@ -230,7 +231,9 @@ class SettingsDiskSourceTest {
         assertNull(settingsDiskSource.getVaultTimeoutInMinutes(userId = userId))
         assertNull(settingsDiskSource.getVaultTimeoutAction(userId = userId))
         assertNull(settingsDiskSource.getDefaultUriMatchType(userId = userId))
-        assertNull(settingsDiskSource.getDefaultLoginUsername(userId = userId))
+        assertNull(
+            settingsDiskSource.getDefaultLoginUsername(userId = userId, organizationId = null),
+        )
         assertNull(settingsDiskSource.getAutoCopyTotpDisabled(userId = userId))
         assertNull(settingsDiskSource.getAutofillSavePromptDisabled(userId = userId))
         assertNull(settingsDiskSource.getPullToRefreshEnabled(userId = userId))
@@ -688,19 +691,35 @@ class SettingsDiskSourceTest {
 
     @Test
     fun `getDefaultLoginUsername should pull from SharedPreferences`() {
-        val mockUserId = "mockUserId"
+        val key = "bwPreferencesStorage:defaultLoginUsername_mockUserId"
         fakeSharedPreferences.edit {
-            putString("bwPreferencesStorage:defaultLoginUsername_$mockUserId", "me@example.com")
+            putString(key, "me@example.com")
+            putString("${key}_mockOrgId", "family@example.com")
         }
         assertEquals(
             "me@example.com",
-            settingsDiskSource.getDefaultLoginUsername(userId = mockUserId),
+            settingsDiskSource.getDefaultLoginUsername(
+                userId = "mockUserId",
+                organizationId = null,
+            ),
+        )
+        assertEquals(
+            "family@example.com",
+            settingsDiskSource.getDefaultLoginUsername(
+                userId = "mockUserId",
+                organizationId = "mockOrgId",
+            ),
         )
     }
 
     @Test
     fun `getDefaultLoginUsername when values are absent should return null`() {
-        assertNull(settingsDiskSource.getDefaultLoginUsername(userId = "mockUserId"))
+        assertNull(
+            settingsDiskSource.getDefaultLoginUsername(
+                userId = "mockUserId",
+                organizationId = null,
+            ),
+        )
     }
 
     @Test
@@ -708,12 +727,49 @@ class SettingsDiskSourceTest {
         val key = "bwPreferencesStorage:defaultLoginUsername_mockUserId"
         settingsDiskSource.storeDefaultLoginUsername(
             userId = "mockUserId",
+            organizationId = null,
             username = "me@example.com",
         )
+        settingsDiskSource.storeDefaultLoginUsername(
+            userId = "mockUserId",
+            organizationId = "mockOrgId",
+            username = "family@example.com",
+        )
         assertEquals("me@example.com", fakeSharedPreferences.getString(key, null))
+        assertEquals(
+            "family@example.com",
+            fakeSharedPreferences.getString("${key}_mockOrgId", null),
+        )
 
-        settingsDiskSource.storeDefaultLoginUsername(userId = "mockUserId", username = null)
+        settingsDiskSource.storeDefaultLoginUsername(
+            userId = "mockUserId",
+            organizationId = null,
+            username = null,
+        )
         assertNull(fakeSharedPreferences.getString(key, null))
+    }
+
+    @Test
+    fun `clearDefaultLoginUsernames should clear every vault of only that user`() {
+        listOf("mockUserId", "otherUserId").forEach { userId ->
+            listOf(null, "mockOrgId").forEach { organizationId ->
+                settingsDiskSource.storeDefaultLoginUsername(
+                    userId = userId,
+                    organizationId = organizationId,
+                    username = "me@example.com",
+                )
+            }
+        }
+
+        settingsDiskSource.clearDefaultLoginUsernames(userId = "mockUserId")
+
+        listOf(null, "mockOrgId").forEach { organizationId ->
+            assertNull(settingsDiskSource.getDefaultLoginUsername("mockUserId", organizationId))
+            assertEquals(
+                "me@example.com",
+                settingsDiskSource.getDefaultLoginUsername("otherUserId", organizationId),
+            )
+        }
     }
 
     @Test

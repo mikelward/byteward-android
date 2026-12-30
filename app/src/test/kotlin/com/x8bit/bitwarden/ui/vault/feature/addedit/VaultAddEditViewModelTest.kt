@@ -75,6 +75,7 @@ import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createMockSdkFido2Cre
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createMockSdkPolicy
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createViewCollectionView
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createViewExceptPasswordsCollectionView
+import com.x8bit.bitwarden.data.vault.manager.DefaultLoginUsernameManager
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
@@ -151,7 +152,9 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         every { initialAutofillDialogShown } returns true
         every { isUnlockWithPinEnabled } returns false
         every { defaultUriMatchType } returns UriMatchTypeModel.EXACT
-        every { defaultLoginUsername } returns null
+    }
+    private val defaultLoginUsernameManager: DefaultLoginUsernameManager = mockk {
+        every { getDefaultLoginUsername(organizationId = any()) } returns ""
     }
     private val mutableUserStateFlow = MutableStateFlow<UserState?>(createUserState())
     private val authRepository: AuthRepository = mockk {
@@ -273,25 +276,108 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `initial state should prefill the default username for a new login`() = runTest {
-        every { settingsRepository.defaultLoginUsername } returns "me@example.com"
+    fun `a new login should start with the default username of the selected vault`() = runTest {
+        setupDefaultLoginUsernames()
         val viewModel = createAddVaultItemViewModel(
             savedStateHandle = createSavedStateHandleWithState(state = null),
-            route = VaultUnlockedGraph.VaultAddEditRoute(
-                vaultAddEditType = VaultAddEditType.AddItem(),
-                vaultItemCipherType = VaultItemCipherType.LOGIN,
-            ),
         )
-        val type = (viewModel.stateFlow.value.viewState as VaultAddEditState.ViewState.Content).type
-        assertEquals(
-            VaultAddEditState.ViewState.Content.ItemType.Login(username = "me@example.com"),
-            type,
-        )
+
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+
+        assertEquals("me@example.com", viewModel.currentLoginUsername())
     }
 
     @Test
-    fun `initial state should not prefill the default username for other item types`() = runTest {
-        every { settingsRepository.defaultLoginUsername } returns "me@example.com"
+    fun `OwnershipChange should switch to the default username of the chosen vault`() = runTest {
+        setupDefaultLoginUsernames()
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+        assertEquals("family@example.com", viewModel.currentLoginUsername())
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange(null))
+        assertEquals("me@example.com", viewModel.currentLoginUsername())
+    }
+
+    @Test
+    fun `OwnershipChange should fill in a username after a vault without a default`() = runTest {
+        setupDefaultLoginUsernames(family = "")
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+        assertEquals("", viewModel.currentLoginUsername())
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange(null))
+        assertEquals("me@example.com", viewModel.currentLoginUsername())
+    }
+
+    @Test
+    fun `OwnershipChange should keep a username the user changed or cleared`() = runTest {
+        setupDefaultLoginUsernames()
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+
+        listOf("someone@example.com", "").forEach { username ->
+            viewModel.trySendAction(
+                VaultAddEditAction.ItemType.LoginType.UsernameTextChange(username),
+            )
+            viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+            assertEquals(username, viewModel.currentLoginUsername())
+            viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange(null))
+        }
+    }
+
+    @Test
+    fun `a username typed and cleared in a vault without a default should stay empty`() = runTest {
+        setupDefaultLoginUsernames(family = "")
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+
+        listOf("someone@example.com", "").forEach { username ->
+            viewModel.trySendAction(
+                VaultAddEditAction.ItemType.LoginType.UsernameTextChange(username),
+            )
+        }
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange(null))
+
+        assertEquals("", viewModel.currentLoginUsername())
+    }
+
+    @Test
+    fun `a login saved from autofill should not get a default username`() = runTest {
+        setupDefaultLoginUsernames()
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
+        specialCircumstanceManager.specialCircumstance = SpecialCircumstance.AutofillSave(
+            autofillSaveItem = AutofillSaveItem.Login(
+                username = null,
+                password = "password",
+                uri = "https://www.test.com",
+            ),
+        )
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+
+        assertEquals("", viewModel.currentLoginUsername())
+    }
+
+    @Test
+    fun `other new items should not get a default username`() = runTest {
+        setupDefaultLoginUsernames()
+        mutableVaultDataFlow.value = DataState.Loaded(data = createVaultData())
         val viewModel = createAddVaultItemViewModel(
             savedStateHandle = createSavedStateHandleWithState(state = null),
             route = VaultUnlockedGraph.VaultAddEditRoute(
@@ -299,6 +385,9 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
                 vaultItemCipherType = VaultItemCipherType.SECURE_NOTE,
             ),
         )
+
+        viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange("organizationId"))
+
         val type = (viewModel.stateFlow.value.viewState as VaultAddEditState.ViewState.Content).type
         assertEquals(VaultAddEditState.ViewState.Content.ItemType.SecureNotes, type)
     }
@@ -3228,6 +3317,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
                     username = "newUsername",
                 ),
             )
+                .copy(prefilledUsername = null)
             viewModel.trySendAction(action)
 
             assertEquals(expectedState, viewModel.stateFlow.value)
@@ -6676,7 +6766,22 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             firstTimeActionManager = firstTimeActionManager,
             environmentRepository = environmentRepository,
             premiumStateManager = premiumStateManager,
+            defaultLoginUsernameManager = defaultLoginUsernameManager,
         )
+
+    private fun setupDefaultLoginUsernames(family: String = "family@example.com") {
+        every {
+            defaultLoginUsernameManager.getDefaultLoginUsername(organizationId = null)
+        } returns "me@example.com"
+        every {
+            defaultLoginUsernameManager.getDefaultLoginUsername(organizationId = "organizationId")
+        } returns family
+    }
+
+    private fun VaultAddEditViewModel.currentLoginUsername(): String {
+        val content = stateFlow.value.viewState as VaultAddEditState.ViewState.Content
+        return (content.type as VaultAddEditState.ViewState.Content.ItemType.Login).username
+    }
 
     private fun createVaultData(
         cipherListView: CipherListView? = null,

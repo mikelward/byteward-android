@@ -19,6 +19,7 @@ import com.x8bit.bitwarden.data.auth.manager.KdfManager
 import com.x8bit.bitwarden.data.auth.manager.TrustedDeviceManager
 import com.x8bit.bitwarden.data.auth.manager.UserLogoutManager
 import com.x8bit.bitwarden.data.auth.manager.UserStateManager
+import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.autofill.manager.FillAssistManager
 import com.x8bit.bitwarden.data.platform.datasource.disk.SettingsDiskSource
 import com.x8bit.bitwarden.data.platform.manager.DatabaseSchemeManager
@@ -36,6 +37,8 @@ import com.x8bit.bitwarden.data.vault.manager.CipherManager
 import com.x8bit.bitwarden.data.vault.manager.CipherManagerImpl
 import com.x8bit.bitwarden.data.vault.manager.CredentialExchangeImportManager
 import com.x8bit.bitwarden.data.vault.manager.CredentialExchangeImportManagerImpl
+import com.x8bit.bitwarden.data.vault.manager.DefaultLoginUsernameManager
+import com.x8bit.bitwarden.data.vault.manager.DefaultLoginUsernameManagerImpl
 import com.x8bit.bitwarden.data.vault.manager.FolderManager
 import com.x8bit.bitwarden.data.vault.manager.FolderManagerImpl
 import com.x8bit.bitwarden.data.vault.manager.PinProtectedUserKeyManager
@@ -279,5 +282,17 @@ object VaultManagerModule {
         vaultSyncManager = vaultSyncManager,
         policyManager = policyManager,
         credentialExchangePayloadParser = credentialExchangePayloadParser,
+    )
+
+    @Provides
+    @Singleton
+    fun provideDefaultLoginUsernameManager(
+        authRepository: AuthRepository,
+        settingsRepository: SettingsRepository,
+        vaultRepository: VaultRepository,
+    ): DefaultLoginUsernameManager = DefaultLoginUsernameManagerImpl(
+        authRepository = authRepository,
+        settingsRepository = settingsRepository,
+        vaultRepository = vaultRepository,
     )
 }

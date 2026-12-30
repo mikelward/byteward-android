@@ -312,7 +312,7 @@ class SettingsDiskSourceImpl(
         storeVaultTimeoutInMinutes(userId = userId, vaultTimeoutInMinutes = null)
         storeVaultTimeoutAction(userId = userId, vaultTimeoutAction = null)
         storeDefaultUriMatchType(userId = userId, uriMatchType = null)
-        storeDefaultLoginUsername(userId = userId, username = null)
+        clearDefaultLoginUsernames(userId = userId)
         storeAutoCopyTotpDisabled(userId = userId, isAutomaticallyCopyTotpDisabled = null)
         storeAutofillSavePromptDisabled(userId = userId, isAutofillSavePromptDisabled = null)
         storePullToRefreshEnabled(userId = userId, isPullToRefreshEnabled = null)
@@ -664,14 +664,28 @@ class SettingsDiskSourceImpl(
         )
     }
 
-    override fun getDefaultLoginUsername(userId: String): String? =
-        getString(key = DEFAULT_LOGIN_USERNAME_KEY.appendIdentifier(userId))
+    override fun getDefaultLoginUsername(userId: String, organizationId: String?): String? =
+        getString(key = defaultLoginUsernameKey(userId, organizationId))
 
-    override fun storeDefaultLoginUsername(userId: String, username: String?) {
-        putString(
-            key = DEFAULT_LOGIN_USERNAME_KEY.appendIdentifier(userId),
-            value = username,
+    override fun storeDefaultLoginUsername(
+        userId: String,
+        organizationId: String?,
+        username: String?,
+    ) {
+        putString(key = defaultLoginUsernameKey(userId, organizationId), value = username)
+    }
+
+    override fun clearDefaultLoginUsernames(userId: String) {
+        storeDefaultLoginUsername(userId = userId, organizationId = null, username = null)
+        // The keys for the organizations' vaults end with their IDs.
+        removeWithPrefix(
+            prefix = defaultLoginUsernameKey(userId = userId, organizationId = ""),
         )
+    }
+
+    private fun defaultLoginUsernameKey(userId: String, organizationId: String?): String {
+        val userKey = DEFAULT_LOGIN_USERNAME_KEY.appendIdentifier(userId)
+        return organizationId?.let { userKey.appendIdentifier(it) } ?: userKey
     }
 
     override fun getAutofillSavePromptDisabled(userId: String): Boolean? =

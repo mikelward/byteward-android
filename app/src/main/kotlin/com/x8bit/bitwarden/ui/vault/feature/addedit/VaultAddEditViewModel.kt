@@ -57,6 +57,7 @@ import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.platform.repository.model.UriMatchType
 import com.x8bit.bitwarden.data.tools.generator.repository.GeneratorRepository
 import com.x8bit.bitwarden.data.tools.generator.repository.model.GeneratorResult
+import com.x8bit.bitwarden.data.vault.manager.DefaultLoginUsernameManager
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
@@ -154,6 +155,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
     private val firstTimeActionManager: FirstTimeActionManager,
     private val environmentRepository: EnvironmentRepository,
     private val premiumStateManager: PremiumStateManager,
+    private val defaultLoginUsernameManager: DefaultLoginUsernameManager,
 ) : BaseViewModel<VaultAddEditState, VaultAddEditEvent, VaultAddEditAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE]
@@ -202,7 +204,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 cipherType = vaultCipherType,
                 viewState = when (vaultAddEditType) {
                     is VaultAddEditType.AddItem -> {
-                        val content = autofillSelectionData
+                        autofillSelectionData
                             ?.toDefaultAddTypeContent(isIndividualVaultDisabled)
                             ?: autofillSaveItem?.toDefaultAddTypeContent(isIndividualVaultDisabled)
                             ?: providerCreateCredentialRequest?.toDefaultAddTypeContent(
@@ -220,15 +222,6 @@ class VaultAddEditViewModel @AssistedInject constructor(
                                     initialData = vaultAddEditType.initialData,
                                 ),
                             )
-                        // Logins being saved from autofill or a credential request bring their
-                        // own username; any other new login gets the user's default username.
-                        if (autofillSaveItem != null || providerCreateCredentialRequest != null) {
-                            content
-                        } else {
-                            content.withDefaultLoginUsername(
-                                defaultLoginUsername = settingsRepository.defaultLoginUsername,
-                            )
-                        }
                     }
 
                     is VaultAddEditType.EditItem -> VaultAddEditState.ViewState.Loading
@@ -1141,6 +1134,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
         updateCommonContent { commonContent ->
             commonContent.copy(selectedOwnerId = action.ownerId)
         }
+        mutableStateFlow.update { it.withDefaultLoginUsername() }
     }
 
     private fun handleNameTextInputChange(
@@ -1283,6 +1277,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
         updateLoginContent { loginType ->
             loginType.copy(username = action.username)
         }
+        mutableStateFlow.update { it.copy(prefilledUsername = null) }
     }
 
     private fun handleLoginPasswordTextInputChange(
@@ -2397,6 +2392,27 @@ class VaultAddEditViewModel @AssistedInject constructor(
                         )
                 },
         )
+            .withDefaultLoginUsername()
+    }
+
+    /**
+     * Fills in the default username of the selected vault on a new login, unless the user has
+     * changed the username. Logins being saved from autofill or a credential request bring their
+     * own.
+     */
+    private fun VaultAddEditState.withDefaultLoginUsername(): VaultAddEditState {
+        if (!isAddItemMode || shouldExitOnSave) return this
+        val content = viewState as? VaultAddEditState.ViewState.Content ?: return this
+        val login = content.type as? VaultAddEditState.ViewState.Content.ItemType.Login
+            ?: return this
+        if (login.username != prefilledUsername) return this
+        val username = defaultLoginUsernameManager.getDefaultLoginUsername(
+            organizationId = content.common.selectedOwner?.id,
+        )
+        return copy(
+            prefilledUsername = username,
+            viewState = content.copy(type = login.copy(username = username)),
+        )
     }
 
     private fun handleDetermineContentStateResultReceive(
@@ -2785,17 +2801,6 @@ class VaultAddEditViewModel @AssistedInject constructor(
     //endregion Utility Functions
 }
 
-/**
- * Fills in [defaultLoginUsername] as the username of a new login that doesn't have one yet.
- */
-private fun VaultAddEditState.ViewState.Content.withDefaultLoginUsername(
-    defaultLoginUsername: String?,
-): VaultAddEditState.ViewState.Content {
-    val login = type as? VaultAddEditState.ViewState.Content.ItemType.Login ?: return this
-    if (defaultLoginUsername.isNullOrBlank() || login.username.isNotEmpty()) return this
-    return copy(type = login.copy(username = defaultLoginUsername))
-}
-
 @Suppress("MagicNumber")
 private fun String.toExpirationMonth(): VaultCardExpirationMonth =
     when (this.toIntOrNull()) {
@@ -2820,6 +2825,8 @@ private fun String.toExpirationMonth(): VaultCardExpirationMonth =
  * @property vaultAddEditType Indicates whether the VM is in add or edit mode.
  * @property viewState indicates what view state the screen is in.
  * @property dialog the state for the dialogs that can be displayed
+ * @property prefilledUsername the default username that was filled in on a new login, or null once
+ * the user has edited it.
  */
 @Parcelize
 data class VaultAddEditState(
@@ -2840,6 +2847,7 @@ data class VaultAddEditState(
     private val shouldShowCoachMarkTour: Boolean,
     val isCardScannerEnabled: Boolean,
     val isDesktopAutoTypeEnabled: Boolean,
+    val prefilledUsername: String? = "",
 ) : Parcelable {
 
     /**
