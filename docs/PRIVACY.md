@@ -10,7 +10,7 @@ Byteward has no servers of its own. It works with the server you choose when you
 
 Your passwords and everything else in your vault are encrypted on your phone before they are sent to that server. The server never gets your master password, only a value worked out from it that proves you know it. Byteward's maintainer can't see your vault, your master password or your account.
 
-The server does see your email address, your phone's model, an ID for this installation and your internet address. If you belong to an organization, the server may also be told when you view, copy or fill in its items, for the organization's records. What the server keeps is covered by the privacy policy of whoever runs it. For Bitwarden's own servers, that's [Bitwarden's privacy policy](https://bitwarden.com/privacy/).
+The server does see your email address, your phone's model, an ID for this installation and your internet address. If you create an account in Byteward, it also gets your name and password hint, if you enter them, and whether you want marketing emails from Bitwarden. If you belong to an organization, the server may also be told when you view, copy or fill in its items or export your vault, for the organization's records. What the server keeps is covered by the privacy policy of whoever runs it. For Bitwarden's own servers, that's [Bitwarden's privacy policy](https://bitwarden.com/privacy/).
 
 While Byteward is open, it stays connected to that server, so that changes you make on other devices and requests to log in show up right away. The connection closes about a minute after you leave the app.
 
@@ -28,7 +28,7 @@ Byteward also contacts these, and each one sees your internet address:
 
 - **Website icons:** the website addresses in your logins are sent to your server, or to Bitwarden's icon server, to get their icons. Turn off **Show website icons** in Settings to stop this.
 - **Have I Been Pwned:** when you check whether a password has been leaked, the first five characters of its hash are sent. The password can't be worked out from them.
-- **Google's Digital Asset Links:** when an app uses a passkey, Google is asked whether the app and the website belong together.
+- **Google's Digital Asset Links:** when an app uses a passkey, Google is asked whether the app and the website belong together. It's sent the website's address and the app's package name and signature.
 - **Fill assist:** if your server offers it, Byteward downloads a list of login pages that need special handling from an address the server gives. The sites you visit aren't sent.
 - **Email alias services,** such as addy.io or SimpleLogin: contacted only if you set one up in the generator.
 - **Google libraries:** the app includes Google's code for scanning cards, Google Play and crash reports. It may send Google details about your phone and how that code is working, but never your vault. Crash reports are turned off.
@@ -43,7 +43,14 @@ Reports sent to Byteward's maintainer are used only to fix the problem, and dele
 
 ## Deleting your data
 
-Logging out or uninstalling Byteward removes your vault from your phone. To delete your account and everything on the server, use **Delete account** in Settings, under **Account security**, or ask whoever runs your server.
+Logging out or uninstalling Byteward removes your vault from your phone. To delete your account and everything on the server from Byteward, open **Settings > Account security** and tap **Delete account**.
+
+You can also delete your account without the app. Enter your email address on the page for your server, then follow the link you're sent:
+
+- [bitwarden.com](https://vault.bitwarden.com/#/recover-delete)
+- [bitwarden.eu](https://vault.bitwarden.eu/#/recover-delete)
+
+For any other server, ask whoever runs it. The server's own privacy policy says how long it keeps backups or other records afterwards.
 
 ## Children
 
