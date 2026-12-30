@@ -1,0 +1,1 @@
+Unofficial password manager for your Bitwarden vault. Open source.

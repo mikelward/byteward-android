@@ -288,6 +288,10 @@ jobs:
     timeout-minutes: 15
     environment: production
     permissions: {}
+    # Shared with play-listing.yml, which says why.
+    concurrency:
+      group: google-play
+      cancel-in-progress: false
     env:
       HAS_PLAY_CREDENTIAL: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     outputs:

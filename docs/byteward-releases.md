@@ -56,5 +56,12 @@ Only the newest 10 are kept.
    [Google Play Android Developer API](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com),
    create a service account and download a JSON key for it.
 5. In Play Console, under **Users and permissions**, invite the service account's email address
-   and give it **Release to testing tracks** for Byteward.
+   and give it **Release to testing tracks** and **Manage store presence** for Byteward.
 6. Add the JSON to the `production` environment as `PLAY_SERVICE_ACCOUNT_JSON`.
+
+## Change the Google Play listing
+
+The icon, feature graphic, title and descriptions are in `play/`. Each push to `main` that changes
+them updates Google Play. To add screenshots, put 2 to 8 PNGs in
+`play/listings/en-US/phone-screenshots/`; they appear in name order. Don't edit any of these in Play
+Console, because the next push overwrites them.
