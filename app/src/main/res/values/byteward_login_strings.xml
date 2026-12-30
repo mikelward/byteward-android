@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Byteward: logging in. -->
+<resources>
+    <string name="this_login_has_ended">This login has ended. Go back and log in again.</string>
+</resources>

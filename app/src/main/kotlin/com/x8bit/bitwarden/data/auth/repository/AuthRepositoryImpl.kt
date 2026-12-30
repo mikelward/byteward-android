@@ -532,39 +532,10 @@ internal class AuthRepositoryImpl(
     override suspend fun login(
         email: String,
         password: String,
-    ): LoginResult = if (featureFlagManager.getFeatureFlag(key = FlagKey.SdkPreLogin)) {
-        authSdkSource.preLogin(email = email)
-    } else {
-        identityService
-            .preLogin(email = email)
-            .map { PasswordPreloginResponse(salt = email, kdf = it.kdfParams.toSdkParams()) }
-    }
-        .flatMap {
-            authSdkSource.hashPassword(
-                salt = it.salt,
-                password = password,
-                kdf = it.kdf,
-                purpose = HashPurpose.SERVER_AUTHORIZATION,
-            )
-        }
-        .map { passwordHash ->
-            loginCommon(
-                email = email,
-                password = password,
-                authModel = IdentityTokenAuthModel.MasterPassword(
-                    username = email,
-                    password = passwordHash,
-                ),
-            )
-        }
+    ): LoginResult = createMasterPasswordAuthModel(email = email, password = password)
         .fold(
-            onFailure = { throwable ->
-                when {
-                    throwable.isSslHandShakeError() -> LoginResult.CertificateError
-                    else -> LoginResult.Error(error = throwable)
-                }
-            },
-            onSuccess = { it },
+            onFailure = { it.toLoginFailure() },
+            onSuccess = { loginCommon(email = email, password = password, authModel = it) },
         )
 
     override suspend fun login(
@@ -595,36 +566,40 @@ internal class AuthRepositoryImpl(
         password: String?,
         twoFactorData: TwoFactorDataModel,
         orgIdentifier: String?,
-    ): LoginResult = identityTokenAuthModel
-        ?.let {
-            loginCommon(
-                email = email,
-                password = password,
-                authModel = it,
-                twoFactorData = twoFactorData,
-                deviceData = twoFactorDeviceData,
-                orgIdentifier = orgIdentifier,
-            )
-        }
-        ?: LoginResult.Error(error = MissingPropertyException("Identity Token Auth Model"))
+    ): LoginResult = getPendingAuthModel(email = email, password = password)
+        .fold(
+            onFailure = { it.toLoginFailure() },
+            onSuccess = {
+                loginCommon(
+                    email = email,
+                    password = password,
+                    authModel = it,
+                    twoFactorData = twoFactorData,
+                    deviceData = twoFactorDeviceData,
+                    orgIdentifier = orgIdentifier,
+                )
+            },
+        )
 
     override suspend fun login(
         email: String,
         password: String?,
         newDeviceOtp: String,
         orgIdentifier: String?,
-    ): LoginResult = identityTokenAuthModel
-        ?.let {
-            loginCommon(
-                email = email,
-                password = password,
-                authModel = it,
-                newDeviceOtp = newDeviceOtp,
-                deviceData = twoFactorDeviceData,
-                orgIdentifier = orgIdentifier,
-            )
-        }
-        ?: LoginResult.Error(error = MissingPropertyException("Identity Token Auth Model"))
+    ): LoginResult = getPendingAuthModel(email = email, password = password)
+        .fold(
+            onFailure = { it.toLoginFailure() },
+            onSuccess = {
+                loginCommon(
+                    email = email,
+                    password = password,
+                    authModel = it,
+                    newDeviceOtp = newDeviceOtp,
+                    deviceData = twoFactorDeviceData,
+                    orgIdentifier = orgIdentifier,
+                )
+            },
+        )
 
     override suspend fun continueKeyConnectorLogin(
         orgIdentifier: String,
@@ -751,51 +726,55 @@ internal class AuthRepositoryImpl(
                 onSuccess = { VerifyOtpResult.Verified },
             )
 
-    override suspend fun resendVerificationCodeEmail(): ResendEmailResult =
-        resendEmailRequestJson
-            ?.let { jsonRequest ->
-                accountsService.resendVerificationCodeEmail(body = jsonRequest).fold(
-                    onFailure = { ResendEmailResult.Error(message = it.message, error = it) },
-                    onSuccess = {
-                        when (it) {
-                            VerificationCodeResponseJson.Success -> ResendEmailResult.Success
-                            is VerificationCodeResponseJson.Invalid -> {
-                                ResendEmailResult.Error(
-                                    message = it.firstValidationErrorMessage,
-                                    error = null,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-            ?: ResendEmailResult.Error(
-                message = null,
-                error = MissingPropertyException("Resend Email Request"),
+    override suspend fun resendVerificationCodeEmail(
+        email: String,
+        password: String?,
+    ): ResendEmailResult = (resendEmailRequestJson?.asSuccess()
+        ?: getPendingAuthModel(email = email, password = password).map {
+            ResendEmailRequestJson(
+                email = email,
+                passwordHash = it.password,
+                ssoToken = null,
             )
+        })
+        .flatMap { accountsService.resendVerificationCodeEmail(body = it) }
+        .fold(
+            onFailure = { ResendEmailResult.Error(message = it.message, error = it) },
+            onSuccess = {
+                when (it) {
+                    VerificationCodeResponseJson.Success -> ResendEmailResult.Success
+                    is VerificationCodeResponseJson.Invalid -> {
+                        ResendEmailResult.Error(
+                            message = it.firstValidationErrorMessage,
+                            error = null,
+                        )
+                    }
+                }
+            },
+        )
 
-    override suspend fun resendNewDeviceOtp(): ResendEmailResult =
-        resendNewDeviceOtpRequestJson
-            ?.let { jsonRequest ->
-                accountsService.resendNewDeviceOtp(body = jsonRequest).fold(
-                    onFailure = { ResendEmailResult.Error(message = null, error = it) },
-                    onSuccess = {
-                        when (it) {
-                            VerificationOtpResponseJson.Success -> ResendEmailResult.Success
-                            is VerificationOtpResponseJson.Invalid -> {
-                                ResendEmailResult.Error(
-                                    message = it.firstValidationErrorMessage,
-                                    error = null,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-            ?: ResendEmailResult.Error(
-                message = null,
-                error = MissingPropertyException("Resend New Device OTP Request"),
-            )
+    override suspend fun resendNewDeviceOtp(
+        email: String,
+        password: String?,
+    ): ResendEmailResult = (resendNewDeviceOtpRequestJson?.asSuccess()
+        ?: getPendingAuthModel(email = email, password = password).map {
+            ResendNewDeviceOtpRequestJson(email = email, passwordHash = it.password)
+        })
+        .flatMap { accountsService.resendNewDeviceOtp(body = it) }
+        .fold(
+            onFailure = { ResendEmailResult.Error(message = null, error = it) },
+            onSuccess = {
+                when (it) {
+                    VerificationOtpResponseJson.Success -> ResendEmailResult.Success
+                    is VerificationOtpResponseJson.Invalid -> {
+                        ResendEmailResult.Error(
+                            message = it.firstValidationErrorMessage,
+                            error = null,
+                        )
+                    }
+                }
+            },
+        )
 
     override fun switchAccount(userId: String): SwitchAccountResult {
         val currentUserState = authDiskSource.userState ?: return SwitchAccountResult.NoChange
@@ -1549,6 +1528,51 @@ internal class AuthRepositoryImpl(
                 method = TwoFactorAuthMethod.REMEMBER.value.toString(),
                 remember = false,
             )
+        }
+
+    /**
+     * The auth model for logging in with a master password.
+     */
+    private suspend fun createMasterPasswordAuthModel(
+        email: String,
+        password: String,
+    ): Result<IdentityTokenAuthModel> =
+        if (featureFlagManager.getFeatureFlag(key = FlagKey.SdkPreLogin)) {
+            authSdkSource.preLogin(email = email)
+        } else {
+            identityService
+                .preLogin(email = email)
+                .map { PasswordPreloginResponse(salt = email, kdf = it.kdfParams.toSdkParams()) }
+        }
+            .flatMap {
+                authSdkSource.hashPassword(
+                    salt = it.salt,
+                    password = password,
+                    kdf = it.kdf,
+                    purpose = HashPurpose.SERVER_AUTHORIZATION,
+                )
+            }
+            .map { IdentityTokenAuthModel.MasterPassword(username = email, password = it) }
+
+    /**
+     * The auth model of the login that is waiting for a verification code. Android can close the
+     * app while the user is getting the code, which loses the cached model but not the screen, so
+     * a login with a master password recreates it. Other logins fail and have to be started again.
+     */
+    private suspend fun getPendingAuthModel(
+        email: String,
+        password: String?,
+    ): Result<IdentityTokenAuthModel> =
+        identityTokenAuthModel?.asSuccess()
+            ?: password?.let { createMasterPasswordAuthModel(email = email, password = it) }
+                ?.onSuccess { identityTokenAuthModel = it }
+            ?: MissingPropertyException("Identity Token Auth Model").asFailure()
+
+    private fun Throwable.toLoginFailure(): LoginResult =
+        if (isSslHandShakeError()) {
+            LoginResult.CertificateError
+        } else {
+            LoginResult.Error(error = this)
         }
 
     //region LoginCommon
