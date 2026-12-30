@@ -69,6 +69,7 @@ class VaultSettingsViewModel @Inject constructor(
         VaultSettingsAction.ExportVaultClick -> handleExportVaultClicked()
         VaultSettingsAction.FoldersButtonClick -> handleFoldersButtonClicked()
         VaultSettingsAction.DuplicateLoginsClick -> handleDuplicateLoginsClicked()
+        VaultSettingsAction.AppOnlyLoginsClick -> handleAppOnlyLoginsClicked()
         VaultSettingsAction.ImportItemsClick -> handleImportItemsClicked()
         VaultSettingsAction.ImportLoginsCardCtaClick -> handleImportLoginsCardClicked()
         VaultSettingsAction.ImportLoginsCardDismissClick -> handleImportLoginsCardDismissClicked()
@@ -136,6 +137,10 @@ class VaultSettingsViewModel @Inject constructor(
         sendEvent(VaultSettingsEvent.NavigateToDuplicateLogins)
     }
 
+    private fun handleAppOnlyLoginsClicked() {
+        sendEvent(VaultSettingsEvent.NavigateToAppOnlyLogins)
+    }
+
     private fun handleImportItemsClicked() {
         if (!buildInfoManager.isFdroid &&
             policyManager.getActivePolicies(PolicyType.ORGANIZATION_DATA_OWNERSHIP).isEmpty()
@@ -190,6 +195,11 @@ sealed class VaultSettingsEvent {
     data object NavigateToDuplicateLogins : VaultSettingsEvent()
 
     /**
+     * Byteward: Navigate to the App-only logins screen.
+     */
+    data object NavigateToAppOnlyLogins : VaultSettingsEvent()
+
+    /**
      * Shows a snackbar with the given [data].
      */
     data class ShowSnackbar(val data: BitwardenSnackbarData) : VaultSettingsEvent(), BackgroundEvent
@@ -218,6 +228,11 @@ sealed class VaultSettingsAction {
      * Byteward: Indicates that the user clicked the Duplicate logins button.
      */
     data object DuplicateLoginsClick : VaultSettingsAction()
+
+    /**
+     * Byteward: Indicates that the user clicked the App-only logins button.
+     */
+    data object AppOnlyLoginsClick : VaultSettingsAction()
 
     /**
      * Indicates that the user clicked the Import Items button.

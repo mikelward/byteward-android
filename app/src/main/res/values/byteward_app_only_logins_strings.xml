@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Byteward: the "App-only logins" screen in Settings > Vault. -->
+<resources>
+    <string name="app_only_logins">App-only logins</string>
+    <string name="add_the_website_of_the_app">These logins are only for an app. Add the app’s website so they fill in there too.</string>
+    <string name="no_app_only_logins">No logins need a website. Only apps installed on this phone are checked.</string>
+    <string name="this_needs_android_12_or_newer">This needs Android 12 or newer.</string>
+    <string name="add_websites">Add websites</string>
+    <string name="websites_added">Websites added</string>
+    <string name="could_not_add_every_website">Couldn’t add every website</string>
+    <string name="the_logins_still_listed_were_not_changed">The logins still listed weren’t changed. Try again.</string>
+</resources>

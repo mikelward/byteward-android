@@ -29,6 +29,7 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
     private var onNavigateToExportVaultCalled = false
     private var onNavigateToFoldersCalled = false
     private var onNavigateToDuplicateLoginsCalled = false
+    private var onNavigateToAppOnlyLoginsCalled = false
     private val mutableEventFlow = bufferedMutableSharedFlow<VaultSettingsEvent>()
     private val mutableStateFlow = MutableStateFlow(DEFAULT_STATE)
 
@@ -48,6 +49,7 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
                 onNavigateToImportLogins = { onNavigateToImportLoginsCalled = true },
                 onNavigateToImportItems = { onNavigateToImportItemsCalled = true },
                 onNavigateToDuplicateLogins = { onNavigateToDuplicateLoginsCalled = true },
+                onNavigateToAppOnlyLogins = { onNavigateToAppOnlyLoginsCalled = true },
             )
         }
     }
@@ -92,9 +94,21 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `app-only logins click should send AppOnlyLoginsClick`() {
+        composeTestRule.onNodeWithText("App-only logins").performClick()
+        verify { viewModel.trySendAction(VaultSettingsAction.AppOnlyLoginsClick) }
+    }
+
+    @Test
     fun `NavigateToDuplicateLogins should call onNavigateToDuplicateLogins`() {
         mutableEventFlow.tryEmit(VaultSettingsEvent.NavigateToDuplicateLogins)
         assertTrue(onNavigateToDuplicateLoginsCalled)
+    }
+
+    @Test
+    fun `NavigateToAppOnlyLogins should call onNavigateToAppOnlyLogins`() {
+        mutableEventFlow.tryEmit(VaultSettingsEvent.NavigateToAppOnlyLogins)
+        assertTrue(onNavigateToAppOnlyLoginsCalled)
     }
 
     @Test
