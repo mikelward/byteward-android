@@ -29,7 +29,7 @@ Byteward also contacts these, and each one sees your internet address:
 - **Google's Digital Asset Links:** when an app uses a passkey, Google is asked whether the app and the website belong together.
 - **Fill assist:** if your server offers it, Byteward downloads a list of login pages that need special handling from an address the server gives. The sites you visit aren't sent.
 - **Email alias services,** such as addy.io or SimpleLogin: contacted only if you set one up in the generator.
-- **Google libraries:** the app includes Google's code for scanning cards, Google Play and crash reports. It may send Google details about your phone and how that code is working, but never your vault. Byteward isn't set up to receive crash reports, even if **Submit crash logs** is on.
+- **Google libraries:** the app includes Google's code for scanning cards, Google Play and crash reports. It may send Google details about your phone and how that code is working, but never your vault. Crash reports are turned off.
 
 ## Bug reports
 

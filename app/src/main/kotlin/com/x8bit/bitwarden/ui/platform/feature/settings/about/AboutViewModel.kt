@@ -14,6 +14,7 @@ import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.concat
 import com.mikelward.androidlog.android.CollectedReport
+import com.x8bit.bitwarden.data.platform.manager.HAS_CRASH_REPORTS
 import com.x8bit.bitwarden.data.platform.manager.LogsManager
 import com.x8bit.bitwarden.data.platform.manager.bugreport.BugReportManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
@@ -67,7 +68,7 @@ class AboutViewModel @Inject constructor(
             deviceData = buildInfoManager.deviceData.asText(),
             ciData = buildInfoManager.ciBuildInfo?.let { "\n$it" }.orEmpty().asText(),
             isSubmitCrashLogsEnabled = logsManager.isEnabled,
-            shouldShowCrashLogsButton = !buildInfoManager.isFdroid,
+            shouldShowCrashLogsButton = HAS_CRASH_REPORTS && !buildInfoManager.isFdroid,
             isFlightRecorderEnabled = settingsRepository
                 .flightRecorderData
                 .hasActiveFlightRecorderData,

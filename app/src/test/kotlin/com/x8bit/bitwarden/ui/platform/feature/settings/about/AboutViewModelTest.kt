@@ -188,6 +188,11 @@ class AboutViewModelTest : BaseViewModelTest() {
         }
 
     @Test
+    fun `crash logs setting should be hidden`() {
+        assertFalse(createViewModel().stateFlow.value.shouldShowCrashLogsButton)
+    }
+
+    @Test
     fun `on SubmitCrashLogsClick should update isSubmitCrashLogsEnabled to true`() = runTest {
         val viewModel = createViewModel(DEFAULT_ABOUT_STATE)
         assertFalse(viewModel.stateFlow.value.isSubmitCrashLogsEnabled)

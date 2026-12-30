@@ -50,6 +50,9 @@ import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.R
 
+private const val BYTEWARD_PRIVACY_URL =
+    "https://github.com/mikelward/byteward-android/blob/main/docs/PRIVACY.md"
+
 /**
  * Displays the about screen.
  */
@@ -79,7 +82,7 @@ fun AboutScreen(
             }
 
             AboutEvent.NavigateToPrivacyPolicy -> {
-                intentManager.launchUri("https://bitwarden.com/privacy".toUri())
+                intentManager.launchUri(BYTEWARD_PRIVACY_URL.toUri())
             }
 
             AboutEvent.NavigateToLearnAboutOrganizations -> {
