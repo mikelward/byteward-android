@@ -10,6 +10,7 @@ import com.bitwarden.vault.UriMatchType
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.ResourceCacheManager
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManager
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.platform.util.getDomainOrNull
 import com.x8bit.bitwarden.data.platform.util.getHostOrNull
@@ -45,6 +46,9 @@ class CipherMatchingManagerTest {
     }
     private val featureFlagManager: FeatureFlagManager = mockk {
         every { getFeatureFlag(key = FlagKey.DesktopAutoType) } returns true
+    }
+    private val appWebsiteManager: AppWebsiteManager = mockk {
+        every { getVerifiedHosts(packageName = any()) } returns emptySet()
     }
     private val mutableDomainsStateFlow = MutableStateFlow<DataState<DomainsData>>(
         value = DataState.Loaded(DOMAINS_DATA),
@@ -203,6 +207,7 @@ class CipherMatchingManagerTest {
             settingsRepository = settingsRepository,
             vaultRepository = vaultRepository,
             featureFlagManager = featureFlagManager,
+            appWebsiteManager = appWebsiteManager,
         )
     }
 
@@ -459,6 +464,107 @@ class CipherMatchingManagerTest {
             )
         }
 
+    @Suppress("MaxLineLength")
+    @Test
+    fun `filterCiphersForMatches should match an app to logins for its verified websites after logins for the app`() =
+        runTest {
+            setupMocksForVerifiedWebsite()
+            val websiteCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://login.example.org",
+            )
+            val otherWebsiteCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://unrelated.example",
+            )
+            val neverCipher = createLoginCipherListView(
+                match = UriMatchType.NEVER,
+                uri = "https://login.example.org",
+            )
+            val appCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = SHOP_APP_URI,
+            )
+
+            assertEquals(
+                listOf(appCipher, websiteCipher),
+                cipherMatchingManager.filterCiphersForMatches(
+                    cipherListViews = listOf(
+                        websiteCipher,
+                        otherWebsiteCipher,
+                        neverCipher,
+                        appCipher,
+                    ),
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+        }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `filterCiphersForMatches should match an app to logins equivalent to its verified websites`() =
+        runTest {
+            setupMocksForVerifiedWebsite()
+            mutableDomainsStateFlow.value = DataState.Loaded(
+                DomainsData(
+                    equivalentDomains = listOf(listOf("example.org", "unrelated.example")),
+                    globalEquivalentDomains = emptyList(),
+                ),
+            )
+            val equivalentCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://unrelated.example",
+            )
+
+            assertEquals(
+                listOf(equivalentCipher),
+                cipherMatchingManager.filterCiphersForMatches(
+                    cipherListViews = listOf(equivalentCipher),
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+        }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `filterCiphersForMatches should not match an app to a website that is not verified`() =
+        runTest {
+            setupMocksForVerifiedWebsite()
+            every { appWebsiteManager.getVerifiedHosts(packageName = any()) } returns emptySet()
+            val websiteCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://login.example.org",
+            )
+
+            assertEquals(
+                emptyList<CipherListView>(),
+                cipherMatchingManager.filterCiphersForMatches(
+                    cipherListViews = listOf(websiteCipher),
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+        }
+
+    /**
+     * Setup an app that Android has verified belongs to www.example.org.
+     */
+    private fun setupMocksForVerifiedWebsite() {
+        every {
+            appWebsiteManager.getVerifiedHosts(packageName = "com.fakeshop.android")
+        } returns setOf("www.example.org")
+        mapOf(
+            SHOP_APP_URI to null,
+            "www.example.org" to "example.org",
+            "https://login.example.org" to "example.org",
+            "https://unrelated.example" to "unrelated.example",
+        )
+            .forEach { (uri, domain) ->
+                every {
+                    uri.getDomainOrNull(resourceCacheManager = resourceCacheManager)
+                } returns domain
+            }
+    }
+
     private fun createLoginCipherListView(
         match: UriMatchType,
         uri: String,
@@ -525,6 +631,7 @@ class CipherMatchingManagerTest {
     }
 }
 
+private const val SHOP_APP_URI = "androidapp://com.fakeshop.android"
 private const val ANDROID_APP_WEB_URL = "ANDROID_APP_WEB_URL"
 private val DEFAULT_URI_MATCH_TYPE =
     com.x8bit.bitwarden.data.platform.repository.model.UriMatchType.DOMAIN

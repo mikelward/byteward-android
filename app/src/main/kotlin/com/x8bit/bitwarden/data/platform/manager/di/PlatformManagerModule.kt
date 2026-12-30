@@ -65,6 +65,8 @@ import com.x8bit.bitwarden.data.platform.manager.ReviewPromptManager
 import com.x8bit.bitwarden.data.platform.manager.ReviewPromptManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.SdkClientManager
 import com.x8bit.bitwarden.data.platform.manager.SdkClientManagerImpl
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManager
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.ciphermatching.CipherMatchingManager
 import com.x8bit.bitwarden.data.platform.manager.ciphermatching.CipherMatchingManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
@@ -167,13 +169,21 @@ object PlatformManagerModule {
         settingsRepository: SettingsRepository,
         vaultRepository: VaultRepository,
         featureFlagManager: FeatureFlagManager,
+        appWebsiteManager: AppWebsiteManager,
     ): CipherMatchingManager =
         CipherMatchingManagerImpl(
             resourceCacheManager = resourceCacheManager,
             settingsRepository = settingsRepository,
             vaultRepository = vaultRepository,
             featureFlagManager = featureFlagManager,
+            appWebsiteManager = appWebsiteManager,
         )
+
+    @Provides
+    @Singleton
+    fun provideAppWebsiteManager(
+        @ApplicationContext context: Context,
+    ): AppWebsiteManager = AppWebsiteManagerImpl(context = context)
 
     @Provides
     @Singleton

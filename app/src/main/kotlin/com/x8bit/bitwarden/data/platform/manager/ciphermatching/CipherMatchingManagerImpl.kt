@@ -7,6 +7,7 @@ import com.bitwarden.vault.UriMatchType
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.ResourceCacheManager
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManager
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.platform.util.firstWithTimeoutOrNull
 import com.x8bit.bitwarden.data.platform.util.getDomainOrNull
@@ -17,6 +18,7 @@ import com.x8bit.bitwarden.data.platform.util.hasPort
 import com.x8bit.bitwarden.data.platform.util.isAndroidApp
 import com.x8bit.bitwarden.data.platform.util.isDesktopAppUri
 import com.x8bit.bitwarden.data.platform.util.regexOrNull
+import com.x8bit.bitwarden.data.platform.util.toAndroidAppPackageNameOrNull
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.DomainsData
 import com.x8bit.bitwarden.ui.platform.feature.settings.autofill.util.toSdkUriMatchType
@@ -36,6 +38,7 @@ internal class CipherMatchingManagerImpl(
     private val settingsRepository: SettingsRepository,
     private val vaultRepository: VaultRepository,
     private val featureFlagManager: FeatureFlagManager,
+    private val appWebsiteManager: AppWebsiteManager,
 ) : CipherMatchingManager {
     override suspend fun filterCiphersForMatches(
         cipherListViews: List<CipherListView>,
@@ -61,6 +64,7 @@ internal class CipherMatchingManagerImpl(
             isAndroidApp = isAndroidApp,
             matchDomain = domain,
             matchUri = matchUri,
+            appWebsiteDomains = getAppWebsiteDomains(matchUri = matchUri),
         )
 
         val exactMatchingCiphers = mutableListOf<CipherListView>()
@@ -90,18 +94,36 @@ internal class CipherMatchingManagerImpl(
 
         return exactMatchingCiphers + fuzzyMatchingCiphers
     }
+
+    /**
+     * Returns the domains of the websites that Android has verified belong to the app that
+     * [matchUri] represents, or an empty set if it doesn't represent an app.
+     */
+    private fun getAppWebsiteDomains(matchUri: String): Set<String> =
+        matchUri
+            .toAndroidAppPackageNameOrNull()
+            ?.let { appWebsiteManager.getVerifiedHosts(packageName = it) }
+            .orEmpty()
+            .mapNotNull { host ->
+                host.getDomainOrNull(resourceCacheManager = resourceCacheManager)?.lowercase()
+            }
+            .toSet()
 }
 
 /**
  * Returns a list of domains that match the specified domain. If the domain is contained within
  * the [DomainsData], this will return all matching domains. Otherwise, it will return
  * [matchDomain] or [matchUri] depending on [isAndroidApp].
+ *
+ * The [appWebsiteDomains], and any domains equivalent to them, are fuzzy matches so that logins
+ * saved for the app itself are listed first.
  */
 private fun getMatchingDomains(
     domainsData: DomainsData,
     isAndroidApp: Boolean,
     matchDomain: String?,
     matchUri: String,
+    appWebsiteDomains: Set<String>,
 ): MatchingDomains {
     val androidAppWebHost = matchUri.getWebHostFromAndroidUriOrNull()
     val equivalentDomainsList = domainsData
@@ -113,7 +135,7 @@ private fun getMatchingDomains(
         )
 
     val exactMatchDomains = mutableListOf<String>()
-    val fuzzyMatchDomains = mutableListOf<String>()
+    val fuzzyMatchDomains = appWebsiteDomains.toMutableList()
     equivalentDomainsList
         .forEach { equivalentDomains ->
             when {
@@ -121,7 +143,9 @@ private fun getMatchingDomains(
                     exactMatchDomains.addAll(equivalentDomains)
                 }
 
-                isAndroidApp && equivalentDomains.contains(androidAppWebHost) -> {
+                isAndroidApp &&
+                    (equivalentDomains.contains(androidAppWebHost) ||
+                        equivalentDomains.any { it in appWebsiteDomains }) -> {
                     fuzzyMatchDomains.addAll(equivalentDomains)
                 }
 
@@ -269,7 +293,7 @@ private fun checkUriForDomainMatch(
             ?.lowercase()
 
         // We only care about fuzzy matches if we are isAndroidApp is true because the fuzzu
-        // matches are generated using a app URI derived host.
+        // matches are generated using a app URI derived host or the app's verified websites.
         when {
             matchingDomains.exactMatches.contains(domain) -> MatchResult.EXACT
             isAndroidApp && matchingDomains.fuzzyMatches.contains(domain) -> MatchResult.FUZZY

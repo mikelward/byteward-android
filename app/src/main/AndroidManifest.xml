@@ -390,6 +390,13 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="http" />
         </intent>
+        <!-- To see which websites Android has verified belong to an app, when filling it. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data
+                android:host="*"
+                android:scheme="https" />
+        </intent>
         <!-- To Query Chrome Beta: -->
         <package android:name="com.chrome.beta" />
 
