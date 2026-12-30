@@ -40,13 +40,17 @@ import com.bitwarden.network.service.IdentityService
 import com.bitwarden.network.service.IdentityServiceImpl
 import com.bitwarden.network.service.NewAuthRequestService
 import com.bitwarden.network.service.NewAuthRequestServiceImpl
+import com.bitwarden.network.service.NotificationHubService
+import com.bitwarden.network.service.NotificationHubServiceImpl
 import com.bitwarden.network.service.OrganizationService
 import com.bitwarden.network.service.OrganizationServiceImpl
 import com.bitwarden.network.service.PushService
 import com.bitwarden.network.service.PushServiceImpl
 import com.bitwarden.network.service.SendsServiceImpl
 import com.bitwarden.network.service.SyncServiceImpl
+import com.bitwarden.network.ssl.configureSsl
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import retrofit2.create
 
 /**
@@ -191,6 +195,28 @@ internal class BitwardenServiceClientImpl(
         OrganizationServiceImpl(
             authenticatedOrganizationApi = retrofits.authenticatedApiRetrofit.create(),
             unauthenticatedOrganizationApi = retrofits.unauthenticatedApiRetrofit.create(),
+        )
+    }
+
+    override val notificationHubService: NotificationHubService by lazy {
+        NotificationHubServiceImpl(
+            okHttpClient = OkHttpClient
+                .Builder()
+                .addInterceptor(
+                    HeadersInterceptor(
+                        userAgent = bitwardenServiceClientConfig.clientData.userAgent,
+                        clientName = bitwardenServiceClientConfig.clientData.clientName,
+                        clientVersion = bitwardenServiceClientConfig.clientData.clientVersion,
+                    ),
+                )
+                .configureSsl(
+                    certificateProvider = bitwardenServiceClientConfig.certificateProvider,
+                )
+                // The access token must not follow a redirect to another address.
+                .followRedirects(followRedirects = false)
+                .build(),
+            tokenProvider = tokenProvider,
+            cookieProvider = cookieProvider,
         )
     }
 

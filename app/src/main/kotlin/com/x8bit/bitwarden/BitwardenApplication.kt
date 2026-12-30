@@ -12,6 +12,7 @@ import com.x8bit.bitwarden.data.platform.datasource.disk.legacy.DiskSourceMigrat
 import com.x8bit.bitwarden.data.platform.manager.LogsManager
 import com.x8bit.bitwarden.data.platform.manager.bugreport.BytewardLog
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
+import com.x8bit.bitwarden.data.platform.manager.liveupdates.LiveUpdatesManager
 import com.x8bit.bitwarden.data.platform.manager.network.NetworkConfigManager
 import com.x8bit.bitwarden.data.platform.manager.restriction.RestrictionManager
 import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
@@ -45,6 +46,9 @@ class BitwardenApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject
     lateinit var authRequestNotificationManager: AuthRequestNotificationManager
+
+    @Inject
+    lateinit var liveUpdatesManager: LiveUpdatesManager
 
     @Inject
     lateinit var organizationEventManager: OrganizationEventManager

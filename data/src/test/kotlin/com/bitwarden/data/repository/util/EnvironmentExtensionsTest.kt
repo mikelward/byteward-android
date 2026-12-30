@@ -62,6 +62,50 @@ class EnvironmentExtensionsTest {
     }
 
     @Test
+    fun `baseNotificationsUrlOrNull should return the address of each Bitwarden server`() {
+        assertEquals(
+            listOf(
+                "https://notifications.bitwarden.com",
+                "https://notifications.bitwarden.eu",
+                "https://notifications.bitwarden-gov.com",
+            ),
+            listOf(Environment.Prod.Us, Environment.Prod.Eu, Environment.Prod.FedRamp)
+                .map { it.baseNotificationsUrlOrNull },
+        )
+    }
+
+    @Test
+    fun `baseNotificationsUrlOrNull should return notifications if it is present`() {
+        assertEquals(
+            "notifications",
+            Environment
+                .SelfHosted(DEFAULT_CUSTOM_ENVIRONMENT_URL_DATA)
+                .baseNotificationsUrlOrNull,
+        )
+    }
+
+    @Test
+    fun `baseNotificationsUrlOrNull should return base value if notifications is empty`() {
+        assertEquals(
+            "base/notifications",
+            Environment
+                .SelfHosted(DEFAULT_CUSTOM_ENVIRONMENT_URL_DATA.copy(notifications = ""))
+                .baseNotificationsUrlOrNull,
+        )
+    }
+
+    @Test
+    fun `baseNotificationsUrlOrNull should return null if base and notifications are empty`() {
+        assertNull(
+            Environment
+                .SelfHosted(
+                    DEFAULT_CUSTOM_ENVIRONMENT_URL_DATA.copy(base = "", notifications = null),
+                )
+                .baseNotificationsUrlOrNull,
+        )
+    }
+
+    @Test
     fun `baseIdentityUrl should return identity if value is present`() {
         assertEquals(
             "identity",

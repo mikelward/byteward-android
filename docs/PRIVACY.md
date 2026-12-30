@@ -12,6 +12,8 @@ Your passwords and everything else in your vault are encrypted on your phone bef
 
 The server does see your email address, your phone's model, an ID for this installation and your internet address. If you belong to an organization, the server may also be told when you view, copy or fill in its items, for the organization's records. What the server keeps is covered by the privacy policy of whoever runs it. For Bitwarden's own servers, that's [Bitwarden's privacy policy](https://bitwarden.com/privacy/).
 
+While Byteward is open, it stays connected to that server, so that changes you make on other devices and requests to log in show up right away. The connection closes about a minute after you leave the app.
+
 ## On your phone
 
 Byteward keeps an encrypted copy of your vault so that it works offline. Logging out deletes it. Android's backups don't include it.

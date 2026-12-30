@@ -21,6 +21,7 @@ import com.bitwarden.network.service.FolderService
 import com.bitwarden.network.service.HaveIBeenPwnedService
 import com.bitwarden.network.service.IdentityService
 import com.bitwarden.network.service.NewAuthRequestService
+import com.bitwarden.network.service.NotificationHubService
 import com.bitwarden.network.service.OrganizationService
 import com.bitwarden.network.service.PushService
 import com.bitwarden.network.service.SendsService
@@ -137,6 +138,11 @@ interface BitwardenServiceClient {
      * Provides access to the Organization service.
      */
     val organizationService: OrganizationService
+
+    /**
+     * Provides access to the server's live notifications.
+     */
+    val notificationHubService: NotificationHubService
 
     /**
      * Provides access to the Push service.

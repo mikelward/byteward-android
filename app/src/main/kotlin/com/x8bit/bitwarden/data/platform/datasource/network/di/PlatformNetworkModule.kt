@@ -8,6 +8,7 @@ import com.bitwarden.network.model.BitwardenServiceClientConfig
 import com.bitwarden.network.service.ConfigService
 import com.bitwarden.network.service.EventService
 import com.bitwarden.network.service.FillAssistService
+import com.bitwarden.network.service.NotificationHubService
 import com.bitwarden.network.service.PushService
 import com.x8bit.bitwarden.data.auth.datasource.disk.AuthDiskSource
 import com.x8bit.bitwarden.data.auth.manager.AuthTokenManager
@@ -50,6 +51,12 @@ object PlatformNetworkModule {
     fun providesEventService(
         bitwardenServiceClient: BitwardenServiceClient,
     ): EventService = bitwardenServiceClient.eventService
+
+    @Provides
+    @Singleton
+    fun provideNotificationHubService(
+        bitwardenServiceClient: BitwardenServiceClient,
+    ): NotificationHubService = bitwardenServiceClient.notificationHubService
 
     @Provides
     @Singleton
