@@ -16,6 +16,7 @@ fun EntryProviderScope<SettingsGraph>.vaultSettingsDestination(
     onNavigateToImportLogins: () -> Unit,
     onNavigateToImportItems: () -> Unit,
     onNavigateToDuplicateLogins: () -> Unit,
+    onNavigateToAppOnlyLogins: () -> Unit,
 ) {
     pushEntry<SettingsGraph.VaultSettingsRoute> {
         VaultSettingsScreen(
@@ -25,6 +26,7 @@ fun EntryProviderScope<SettingsGraph>.vaultSettingsDestination(
             onNavigateToImportLogins = onNavigateToImportLogins,
             onNavigateToImportItems = onNavigateToImportItems,
             onNavigateToDuplicateLogins = onNavigateToDuplicateLogins,
+            onNavigateToAppOnlyLogins = onNavigateToAppOnlyLogins,
         )
     }
 }

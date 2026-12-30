@@ -58,6 +58,12 @@ sealed class SettingsGraph : NavKey {
     data object DuplicateLoginsRoute : SettingsGraph()
 
     /**
+     * Byteward: The type-safe route for the app-only logins screen.
+     */
+    @Serializable
+    data object AppOnlyLoginsRoute : SettingsGraph()
+
+    /**
      * The type-safe route for the appearance screen.
      */
     @Serializable

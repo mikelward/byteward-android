@@ -68,6 +68,15 @@ class VaultSettingsViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `AppOnlyLoginsClick should emit NavigateToAppOnlyLogins`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(VaultSettingsAction.AppOnlyLoginsClick)
+            assertEquals(VaultSettingsEvent.NavigateToAppOnlyLogins, awaitItem())
+        }
+    }
+
+    @Test
     fun `ExportVaultClick should emit NavigateToExportVault`() = runTest {
         val viewModel = createViewModel()
         viewModel.eventFlow.test {

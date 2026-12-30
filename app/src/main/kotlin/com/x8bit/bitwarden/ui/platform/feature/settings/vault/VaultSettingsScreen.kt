@@ -55,6 +55,7 @@ fun VaultSettingsScreen(
     onNavigateToImportLogins: () -> Unit,
     onNavigateToImportItems: () -> Unit,
     onNavigateToDuplicateLogins: () -> Unit,
+    onNavigateToAppOnlyLogins: () -> Unit,
     viewModel: VaultSettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -66,6 +67,7 @@ fun VaultSettingsScreen(
             VaultSettingsEvent.NavigateToExportVault -> onNavigateToExportVault()
             VaultSettingsEvent.NavigateToFolders -> onNavigateToFolders()
             VaultSettingsEvent.NavigateToDuplicateLogins -> onNavigateToDuplicateLogins()
+            VaultSettingsEvent.NavigateToAppOnlyLogins -> onNavigateToAppOnlyLogins()
             is VaultSettingsEvent.NavigateToImportVault -> onNavigateToImportLogins()
             is VaultSettingsEvent.NavigateToImportItems -> onNavigateToImportItems()
             is VaultSettingsEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.data)
@@ -141,6 +143,17 @@ fun VaultSettingsScreen(
                 cardStyle = CardStyle.Middle(),
                 modifier = Modifier
                     .testTag("DuplicateLoginsLabel")
+                    .standardHorizontalMargin()
+                    .fillMaxWidth(),
+            )
+
+            BitwardenTextRow(
+                text = stringResource(id = R.string.app_only_logins),
+                onClick = { viewModel.trySendAction(VaultSettingsAction.AppOnlyLoginsClick) },
+                withDivider = false,
+                cardStyle = CardStyle.Middle(),
+                modifier = Modifier
+                    .testTag("AppOnlyLoginsLabel")
                     .standardHorizontalMargin()
                     .fillMaxWidth(),
             )
