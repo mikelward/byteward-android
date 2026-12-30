@@ -64,22 +64,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0  # the version code counts every commit
           # This job runs `./gradlew`, so anything left in .git/config is
           # readable by a build script or a plugin.
           persist-credentials: false
+
+      - name: Test the release scripts
+        run: |
+          python3 scripts/byteward/release_notes_test.py
+          python3 scripts/publish_github_release_test.py
 
       # Upstream's composite setup: JDK, Gradle, Ruby and the Android NDK.
       - name: Setup Android Build
         uses: ./.github/actions/setup-android-build
 
-      # The same scheme as release.yml. Android refuses to install an APK over
-      # one with a higher version code, so every build gets the next number.
+      # The same scheme as release.yml: the number of commits. Android refuses
+      # to install an APK over one with a higher version code.
       - name: Set the version code
         id: version
-        env:
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          VERSION_CODE=$((100000 + RUN_NUMBER))
+          VERSION_CODE=$(git rev-list --count HEAD)
           sed -i "s/^appVersionCode = .*/appVersionCode = \"$VERSION_CODE\"/" gradle/libs.versions.toml
           grep -qx "appVersionCode = \"$VERSION_CODE\"" gradle/libs.versions.toml
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -110,8 +114,7 @@ jobs:
           name: byteward-android-debug
           path: dist
 
-      # The tag must not start with "v": that would look like a release tag,
-      # which release.yml builds and signs.
+      # Not a "v" tag: those are release.yml's.
       - name: Create the GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,8 +123,8 @@ jobs:
           TAG="debug-$VERSION_CODE"
           APK="byteward-debug-$VERSION_CODE.apk"
           mv dist/*.apk "$APK"
-          # A re-run keeps its run number, so the prerelease may exist already,
-          # possibly as the draft an interrupted run left behind.
+          # A re-run has the same version code, so the prerelease may exist
+          # already, possibly as the draft an interrupted run left behind.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --draft=false
