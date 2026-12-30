@@ -31,9 +31,10 @@ rules:
       - codex-review-check.yml
   self-repository:
     # The upstream setup action is referenced as `./.github/actions/...`, the
-    # spelling upstream's own test.yml uses; ci.yml and release.yml match it so
-    # the three stay alike across upstream merges.
+    # spelling upstream's own test.yml uses; Byteward's own workflows match it
+    # so they stay alike across upstream merges.
     ignore:
       - test.yml
       - ci.yml
       - release.yml
+      - play-screenshots.yml
