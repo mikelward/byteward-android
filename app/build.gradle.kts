@@ -239,6 +239,14 @@ configurations.all {
     }
 }
 
+// Byteward: androidlog brings in Kotlin 2.5's standard library, which Hilt can't read with the
+// version it asks for. Drop this once Kotlin itself is at 2.5 or later.
+configurations.configureEach {
+    resolutionStrategy {
+        force(libs.kotlin.metadata.reader)
+    }
+}
+
 dependencies {
     fun standardImplementation(dependencyNotation: Any) {
         add("standardImplementation", dependencyNotation)
@@ -282,6 +290,8 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidlog.logging.android)
+    implementation(libs.androidlog.logging.core)
     implementation(libs.bitwarden.sdk)
     implementation(libs.coil.coil)
     implementation(libs.coil.coil.network.okhttp)

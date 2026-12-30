@@ -13,16 +13,20 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.concat
+import com.mikelward.androidlog.android.CollectedReport
 import com.x8bit.bitwarden.data.platform.manager.LogsManager
+import com.x8bit.bitwarden.data.platform.manager.bugreport.BugReportManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.ui.platform.feature.settings.about.util.getStopsLoggingStringForActiveLog
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import java.time.Clock
 import java.time.Year
@@ -37,6 +41,7 @@ private const val KEY_STATE = "state"
 @HiltViewModel
 class AboutViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
+    private val bugReportManager: BugReportManager,
     private val clipboardManager: BitwardenClipboardManager,
     private val clock: Clock,
     private val logsManager: LogsManager,
@@ -73,9 +78,12 @@ class AboutViewModel @Inject constructor(
         )
     },
 ) {
+    private var bugReport: CollectedReport? = null
+    private var bugReportJob: Job = Job().apply { complete() }
+
     init {
         stateFlow
-            .onEach { savedStateHandle[KEY_STATE] = it }
+            .onEach { savedStateHandle[KEY_STATE] = it.copy(bugReportText = null) }
             .launchIn(viewModelScope)
         settingsRepository
             .flightRecorderDataFlow
@@ -95,6 +103,9 @@ class AboutViewModel @Inject constructor(
         is AboutAction.FlightRecorderCheckedChange -> handleFlightRecorderCheckedChange(action)
         AboutAction.FlightRecorderTooltipClick -> handleFlightRecorderTooltipClick()
         AboutAction.ViewRecordedLogsClick -> handleViewRecordedLogsClick()
+        AboutAction.SendBugReportClick -> handleSendBugReportClick()
+        AboutAction.ShareBugReportClick -> handleShareBugReportClick()
+        AboutAction.BugReportDismiss -> handleBugReportDismiss()
         is AboutAction.Internal -> handleInternalAction(action)
     }
 
@@ -103,6 +114,8 @@ class AboutViewModel @Inject constructor(
             is AboutAction.Internal.FlightRecorderDataReceive -> {
                 handleFlightRecorderDataReceive(action)
             }
+
+            is AboutAction.Internal.BugReportReceive -> handleBugReportReceive(action)
         }
     }
 
@@ -117,6 +130,30 @@ class AboutViewModel @Inject constructor(
                 isFlightRecorderEnabled = action.data.hasActiveFlightRecorderData,
             )
         }
+    }
+
+    private fun handleBugReportReceive(action: AboutAction.Internal.BugReportReceive) {
+        bugReport = action.report
+        mutableStateFlow.update { it.copy(bugReportText = action.report.text) }
+    }
+
+    private fun handleSendBugReportClick() {
+        if (bugReportJob.isActive) return
+        bugReportJob = viewModelScope.launch {
+            val report = bugReportManager.createReport()
+            sendAction(AboutAction.Internal.BugReportReceive(report = report))
+        }
+    }
+
+    private fun handleShareBugReportClick() {
+        val report = bugReport ?: return
+        handleBugReportDismiss()
+        bugReportManager.shareReport(report = report)
+    }
+
+    private fun handleBugReportDismiss() {
+        bugReport = null
+        mutableStateFlow.update { it.copy(bugReportText = null) }
     }
 
     private fun handleBackClick() {
@@ -197,6 +234,7 @@ data class AboutState(
     val isFlightRecorderEnabled: Boolean,
     val flightRecorderSubtext: Text?,
     val copyrightInfo: Text,
+    val bugReportText: String? = null,
 ) : Parcelable
 
 /**
@@ -303,6 +341,21 @@ sealed class AboutAction {
     data object ViewRecordedLogsClick : AboutAction()
 
     /**
+     * User clicked the send bug report row.
+     */
+    data object SendBugReportClick : AboutAction()
+
+    /**
+     * User clicked the share button after checking the bug report.
+     */
+    data object ShareBugReportClick : AboutAction()
+
+    /**
+     * User dismissed the bug report without sharing it.
+     */
+    data object BugReportDismiss : AboutAction()
+
+    /**
      * Actions for internal use by the ViewModel.
      */
     sealed class Internal : AboutAction() {
@@ -310,5 +363,10 @@ sealed class AboutAction {
          * Indicates that the flight recorder data has changed.
          */
         data class FlightRecorderDataReceive(val data: FlightRecorderDataSet) : Internal()
+
+        /**
+         * Indicates that a bug report is ready for the user to check.
+         */
+        data class BugReportReceive(val report: CollectedReport) : Internal()
     }
 }

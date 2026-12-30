@@ -11,11 +11,14 @@ import com.bitwarden.data.repository.util.baseWebVaultUrlOrDefault
 import com.bitwarden.ui.platform.base.BaseViewModelTest
 import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.concat
+import com.mikelward.androidlog.android.CollectedReport
 import com.x8bit.bitwarden.data.platform.manager.LogsManager
+import com.x8bit.bitwarden.data.platform.manager.bugreport.BugReportManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.platform.repository.util.FakeEnvironmentRepository
 import com.x8bit.bitwarden.ui.platform.feature.settings.about.util.getStopsLoggingStringForActiveLog
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
@@ -24,11 +27,13 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -39,6 +44,13 @@ import java.time.ZoneOffset
 class AboutViewModelTest : BaseViewModelTest() {
 
     private val environmentRepository = FakeEnvironmentRepository()
+    private val bugReport: CollectedReport = mockk {
+        every { text } returns "mockReport"
+    }
+    private val bugReportManager: BugReportManager = mockk {
+        coEvery { createReport() } returns bugReport
+        every { shareReport(any()) } just runs
+    }
     private val clipboardManager: BitwardenClipboardManager = mockk()
     private val logsManager: LogsManager = mockk {
         every { isEnabled } returns false
@@ -230,10 +242,57 @@ class AboutViewModelTest : BaseViewModelTest() {
         }
     }
 
+    @Test
+    fun `on SendBugReportClick should show the report without sharing it`() {
+        val viewModel = createViewModel(DEFAULT_ABOUT_STATE)
+
+        viewModel.trySendAction(AboutAction.SendBugReportClick)
+
+        assertEquals(
+            DEFAULT_ABOUT_STATE.copy(bugReportText = "mockReport"),
+            viewModel.stateFlow.value,
+        )
+        verify(exactly = 0) { bugReportManager.shareReport(any()) }
+    }
+
+    @Test
+    fun `on SendBugReportClick should create one report when clicked again too soon`() {
+        coEvery { bugReportManager.createReport() } coAnswers { awaitCancellation() }
+        val viewModel = createViewModel(DEFAULT_ABOUT_STATE)
+
+        viewModel.trySendAction(AboutAction.SendBugReportClick)
+        viewModel.trySendAction(AboutAction.SendBugReportClick)
+
+        coVerify(exactly = 1) { bugReportManager.createReport() }
+    }
+
+    @Test
+    fun `on ShareBugReportClick should share the report that was shown`() {
+        val viewModel = createViewModel(DEFAULT_ABOUT_STATE)
+        viewModel.trySendAction(AboutAction.SendBugReportClick)
+
+        viewModel.trySendAction(AboutAction.ShareBugReportClick)
+
+        assertNull(viewModel.stateFlow.value.bugReportText)
+        verify(exactly = 1) { bugReportManager.shareReport(bugReport) }
+    }
+
+    @Test
+    fun `on BugReportDismiss should hide the report without sharing it`() {
+        val viewModel = createViewModel(DEFAULT_ABOUT_STATE)
+        viewModel.trySendAction(AboutAction.SendBugReportClick)
+
+        viewModel.trySendAction(AboutAction.BugReportDismiss)
+
+        assertEquals(DEFAULT_ABOUT_STATE, viewModel.stateFlow.value)
+        verify(exactly = 0) { bugReportManager.shareReport(any()) }
+    }
+
     private fun createViewModel(
         state: AboutState? = null,
     ): AboutViewModel = AboutViewModel(
         savedStateHandle = SavedStateHandle().apply { set("state", state) },
+        bugReportManager = bugReportManager,
         clipboardManager = clipboardManager,
         clock = FIXED_CLOCK,
         environmentRepository = environmentRepository,

@@ -40,6 +40,12 @@ dependencyResolutionManagement {
             // Only on GitHub Packages, so an error here mustn't stop the lookup.
             content { excludeGroup("com.bitwarden") }
         }
+        // Byteward: the debug log behind bug reports, shared by mikelward's Android apps.
+        maven {
+            name = "androidlog"
+            url = uri("https://raw.githubusercontent.com/mikelward/androidlog/maven")
+            content { includeGroup("com.mikelward.androidlog") }
+        }
         maven {
             name = "GitHubPackages (Bitwarden)"
             url = uri("https://maven.pkg.github.com/bitwarden/sdk")
