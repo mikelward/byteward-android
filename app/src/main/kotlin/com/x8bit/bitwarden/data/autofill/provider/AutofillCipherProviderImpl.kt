@@ -113,12 +113,16 @@ class AutofillCipherProviderImpl(
                     it.reprompt == CipherRepromptType.NONE
             }
 
-        return cipherMatchingManager
-            // Filter for ciphers that match the uri in some way.
-            .filterCiphersForMatches(
-                cipherListViews = loginCiphers,
-                matchUri = uri,
-            )
+        // Filter for ciphers that match the uri in some way.
+        val matchingCiphers = cipherMatchingManager.filterCiphersForMatches(
+            cipherListViews = loginCiphers,
+            matchUri = uri,
+        )
+        val unverifiedMatchIds = cipherMatchingManager.getUnverifiedMatchIds(
+            cipherListViews = matchingCiphers,
+            matchUri = uri,
+        )
+        return matchingCiphers
             .mapNotNull { cipherListView ->
                 cipherListView.id?.let { decryptCipherOrNull(cipherId = it) }
             }
@@ -131,6 +135,7 @@ class AutofillCipherProviderImpl(
                     subtitle = cipherView.subtitle.orEmpty(),
                     username = cipherView.login?.username.orEmpty(),
                     website = uri,
+                    isUnverifiedMatch = cipherView.id in unverifiedMatchIds,
                 )
             }
     }

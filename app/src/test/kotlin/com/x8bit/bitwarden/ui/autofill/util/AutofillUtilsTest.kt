@@ -2,7 +2,9 @@ package com.x8bit.bitwarden.ui.autofill.util
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.autofill.model.AutofillAppInfo
 import com.x8bit.bitwarden.data.autofill.model.AutofillCipher
 import io.mockk.every
@@ -157,4 +159,53 @@ class AutofillUtilsTest {
                 assertEquals(it.third, result)
             }
     }
+
+    @Test
+    fun `getAutofillSuggestionContentDescription should warn about an unverified app`() {
+        every {
+            context.getString(R.string.byteward_unverified_app_x, "Subtitle")
+        } returns "Unverified app · Subtitle"
+
+        assertEquals(
+            "Autofill suggestion, Login, Cipher One, Unverified app · Subtitle",
+            getAutofillSuggestionContentDescription(
+                autofillCipher = UNVERIFIED_LOGIN,
+                autofillAppInfo = AutofillAppInfo(
+                    context = context,
+                    packageName = "com.x8bit.bitwarden",
+                    sdkInt = 34,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `getSuggestionSubtitle should be only the warning when an unverified login has none`() {
+        every { context.getString(R.string.byteward_unverified_app) } returns "Unverified app"
+
+        assertEquals(
+            "Unverified app",
+            UNVERIFIED_LOGIN.copy(subtitle = "").getSuggestionSubtitle(context = context),
+        )
+    }
+
+    @Test
+    fun `an unverified login should use the warning icon`() {
+        assertEquals(BitwardenDrawable.ic_warning, UNVERIFIED_LOGIN.iconRes)
+        assertEquals(
+            BitwardenDrawable.ic_globe,
+            UNVERIFIED_LOGIN.copy(isUnverifiedMatch = false).iconRes,
+        )
+    }
 }
+
+private val UNVERIFIED_LOGIN = AutofillCipher.Login(
+    cipherId = null,
+    isTotpEnabled = false,
+    name = "Cipher One",
+    password = "password",
+    username = "username",
+    subtitle = "Subtitle",
+    website = "website",
+    isUnverifiedMatch = true,
+)

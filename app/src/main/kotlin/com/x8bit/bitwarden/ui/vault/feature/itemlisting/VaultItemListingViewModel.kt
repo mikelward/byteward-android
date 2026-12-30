@@ -285,11 +285,13 @@ class VaultItemListingViewModel @AssistedInject constructor(
         vaultRepository
             .vaultDataStateFlow
             .map {
+                val vaultData = it
+                    .filterForAutofillIfNecessary()
+                    .filterForCredentialCreationIfNecessary()
+                    .filterForTotpIfNecessary()
                 VaultItemListingsAction.Internal.VaultDataReceive(
-                    it
-                        .filterForAutofillIfNecessary()
-                        .filterForCredentialCreationIfNecessary()
-                        .filterForTotpIfNecessary(),
+                    vaultData = vaultData,
+                    unverifiedMatchIds = vaultData.getUnverifiedMatchIds(),
                 )
             }
             .onEach(::sendAction)
@@ -2006,6 +2008,8 @@ class VaultItemListingViewModel @AssistedInject constructor(
             return
         }
 
+        mutableStateFlow.update { it.copy(unverifiedMatchIds = action.unverifiedMatchIds) }
+
         when (val vaultData = action.vaultData) {
             is DataState.Error -> vaultErrorReceive(vaultData = vaultData)
             is DataState.Loaded -> vaultLoadedReceive(vaultData = vaultData)
@@ -2780,6 +2784,7 @@ class VaultItemListingViewModel @AssistedInject constructor(
                             totpData = state.totpData,
                             isPremiumUser = state.isPremium,
                             restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+                            unverifiedMatchIds = state.unverifiedMatchIds,
                         )
                     }
 
@@ -2903,6 +2908,22 @@ class VaultItemListingViewModel @AssistedInject constructor(
     }
 
     /**
+     * Returns the IDs of the logins that are offered to the app being filled without anything
+     * confirming that the app belongs to their website.
+     */
+    private suspend fun DataState<VaultData>.getUnverifiedMatchIds(): Set<String> {
+        val matchUri = state
+            .autofillSelectionData
+            ?.takeIf { it.type == AutofillSelectionData.Type.LOGIN }
+            ?.uri
+            ?: return emptySet()
+        return cipherMatchingManager.getUnverifiedMatchIds(
+            cipherListViews = this.data?.decryptCipherListResult?.successes.orEmpty(),
+            matchUri = matchUri,
+        )
+    }
+
+    /**
      * Takes the given vault data and filters it for credential creation if necessary.
      */
     @Suppress("MaxLineLength")
@@ -3004,6 +3025,7 @@ data class VaultItemListingState(
     val isPremium: Boolean,
     val isRefreshing: Boolean,
     val isPremiumTrialActive: Boolean,
+    val unverifiedMatchIds: Set<String> = emptySet(),
 ) {
     /**
      * Indicates what action card to display.
@@ -3364,6 +3386,8 @@ data class VaultItemListingState(
      * @property shouldShowMasterPasswordReprompt whether a master password reprompt is
      * required for various secure actions.
      * @property itemType Indicates the type of item this is.
+     * @property isUnverifiedMatch whether nothing confirms that the app being filled belongs to
+     * this item's website.
      */
     data class DisplayItem(
         val id: String,
@@ -3382,6 +3406,7 @@ data class VaultItemListingState(
         val isCredentialCreation: Boolean,
         val shouldShowMasterPasswordReprompt: Boolean,
         val itemType: ItemType,
+        val isUnverifiedMatch: Boolean = false,
     ) {
         /**
          * Indicates the item type as a send or vault item.
@@ -4045,6 +4070,7 @@ sealed class VaultItemListingsAction {
          */
         data class VaultDataReceive(
             val vaultData: DataState<VaultData>,
+            val unverifiedMatchIds: Set<String> = emptySet(),
         ) : Internal()
 
         /**

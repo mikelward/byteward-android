@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -60,6 +61,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @param supportingLabel An optional secondary text label to display beneath the label.
  * @param supportingLabelTestTag The optional test tag for the [supportingLabel].
  * @param startIconTestTag The optional test tag for the [startIcon].
+ * @param startIconTint The color of the [startIcon], if it is a local icon.
  * @param trailingLabelIcons An optional list of small icons to be displayed after the [label].
  */
 @Suppress("LongMethod")
@@ -78,6 +80,7 @@ fun BitwardenListItem(
     supportingLabel: String? = null,
     supportingLabelTestTag: String? = null,
     startIconTestTag: String? = null,
+    startIconTint: Color = BitwardenTheme.colorScheme.icon.primary,
     trailingLabelIcons: ImmutableList<IconData> = persistentListOf(),
 ) {
     var shouldShowDialog by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +99,7 @@ fun BitwardenListItem(
     ) {
         BitwardenIcon(
             iconData = startIcon,
-            tint = BitwardenTheme.colorScheme.icon.primary,
+            tint = startIconTint,
             modifier = Modifier
                 .nullableTestTag(tag = startIconTestTag)
                 .size(size = 24.dp),

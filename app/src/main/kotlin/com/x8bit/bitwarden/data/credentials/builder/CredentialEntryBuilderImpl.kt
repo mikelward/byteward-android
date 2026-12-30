@@ -2,6 +2,7 @@ package com.x8bit.bitwarden.data.credentials.builder
 
 import android.content.Context
 import android.graphics.drawable.Icon
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.IconCompat
 import androidx.credentials.provider.BeginGetPasswordOption
 import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
@@ -15,6 +16,8 @@ import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.credentials.manager.CredentialManagerPendingIntentManager
 import com.x8bit.bitwarden.data.credentials.util.setBiometricPromptDataIfSupported
+import com.x8bit.bitwarden.ui.autofill.util.getUnverifiedAppText
+import com.x8bit.bitwarden.ui.autofill.warningIconTint
 
 /**
  * Primary implementation of [CredentialEntryBuilder].
@@ -45,6 +48,7 @@ class CredentialEntryBuilderImpl(
         cipherListViews: List<CipherListView>,
         beginGetPasswordCredentialOptions: List<BeginGetPasswordOption>,
         isUserVerified: Boolean,
+        unverifiedMatchIds: Set<String>,
     ): List<PasswordCredentialEntry> = beginGetPasswordCredentialOptions
         .flatMap { option ->
             cipherListViews
@@ -52,6 +56,7 @@ class CredentialEntryBuilderImpl(
                     userId = userId,
                     option = option,
                     isUserVerified = isUserVerified,
+                    unverifiedMatchIds = unverifiedMatchIds,
                 )
         }
 
@@ -93,8 +98,10 @@ class CredentialEntryBuilderImpl(
         userId: String,
         option: BeginGetPasswordOption,
         isUserVerified: Boolean,
+        unverifiedMatchIds: Set<String>,
     ): List<PasswordCredentialEntry> = this
         .map { cipherView ->
+            val isUnverifiedMatch = cipherView.id in unverifiedMatchIds
             PasswordCredentialEntry
                 .Builder(
                     context = context,
@@ -107,9 +114,18 @@ class CredentialEntryBuilderImpl(
                     ),
                     beginGetPasswordOption = option,
                 )
-                .setDisplayName(cipherView.name)
-                .setAutoSelectAllowed(this.size == 1)
-                .setIcon(getCredentialEntryIcon())
+                .setDisplayName(
+                    if (isUnverifiedMatch) {
+                        context.getUnverifiedAppText(text = cipherView.name)
+                    } else {
+                        cipherView.name
+                    },
+                )
+                // The user has to see the warning, so never pick an unverified match for them.
+                .setAutoSelectAllowed(this.size == 1 && !isUnverifiedMatch)
+                .setIcon(
+                    if (isUnverifiedMatch) getWarningIcon() else getCredentialEntryIcon(),
+                )
                 .apply {
                     if (!isUserVerified) {
                         setBiometricPromptDataIfSupported(
@@ -119,6 +135,11 @@ class CredentialEntryBuilderImpl(
                 }
                 .build()
         }
+
+    private fun getWarningIcon(): Icon = IconCompat
+        .createWithResource(context, BitwardenDrawable.ic_warning)
+        .setTint(context.warningIconTint.toArgb())
+        .toIcon(context)
 
     // TODO: [PM-20176] Enable web icons in credential entries
     // Leave web icons disabled until CredentialManager TransactionTooLargeExceptions

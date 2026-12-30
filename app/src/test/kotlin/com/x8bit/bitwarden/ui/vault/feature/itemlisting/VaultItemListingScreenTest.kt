@@ -156,6 +156,29 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `an unverified match should show a warning before its subtitle`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = VaultItemListingState.ViewState.Content(
+                    displayItemList = listOf(
+                        createDisplayItem(number = 1),
+                        createDisplayItem(number = 2).copy(isUnverifiedMatch = true),
+                    ),
+                    displayFolderList = emptyList(),
+                    displayCollectionList = emptyList(),
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTextAfterScroll(text = "mockSubtitle-1")
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTextAfterScroll(text = "Unverified app · mockSubtitle-2")
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun `the app bar title should update according to state`() {
         composeTestRule
             .onNodeWithText("Logins")

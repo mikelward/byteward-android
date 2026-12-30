@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,9 @@ import com.bitwarden.ui.platform.components.header.BitwardenListHeaderText
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.ui.autofill.util.getUnverifiedAppText
 import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenMasterPasswordDialog
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenGroupItem
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenListItem
@@ -227,13 +230,26 @@ fun VaultItemListingContent(
                 key = { _, item -> "item_${item.id}" },
             ) { index, it ->
                 BitwardenListItem(
-                    startIcon = it.iconData,
+                    startIcon = if (it.isUnverifiedMatch) {
+                        IconData.Local(iconRes = BitwardenDrawable.ic_warning)
+                    } else {
+                        it.iconData
+                    },
+                    startIconTint = if (it.isUnverifiedMatch) {
+                        BitwardenTheme.colorScheme.status.weak2
+                    } else {
+                        BitwardenTheme.colorScheme.icon.primary
+                    },
                     startIconTestTag = it.iconTestTag,
                     label = it.title.invoke(),
                     labelTestTag = it.titleTestTag,
                     secondSupportingLabel = it.secondSubtitle,
                     secondSupportingLabelTestTag = it.secondSubtitleTestTag,
-                    supportingLabel = it.subtitle,
+                    supportingLabel = if (it.isUnverifiedMatch) {
+                        LocalContext.current.getUnverifiedAppText(text = it.subtitle)
+                    } else {
+                        it.subtitle
+                    },
                     supportingLabelTestTag = it.subtitleTestTag,
                     optionsTestTag = it.optionsTestTag,
                     onClick = {

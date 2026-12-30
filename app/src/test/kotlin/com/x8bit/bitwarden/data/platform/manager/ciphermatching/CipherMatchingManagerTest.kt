@@ -545,6 +545,84 @@ class CipherMatchingManagerTest {
             )
         }
 
+    @Suppress("MaxLineLength")
+    @Test
+    fun `getUnverifiedMatchIds should return only logins matched by the app's package name`() =
+        runTest {
+            setupMocksForVerifiedWebsite()
+            mutableDomainsStateFlow.value = DataState.Loaded(
+                DomainsData(
+                    // The first of these is guessed from the package name.
+                    equivalentDomains = listOf(listOf("fakeshop.com", "unrelated.example")),
+                    globalEquivalentDomains = emptyList(),
+                ),
+            )
+            val guessedCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://unrelated.example",
+                id = "guessed",
+            )
+            val verifiedCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = "https://login.example.org",
+                id = "verified",
+            )
+            val appCipher = createLoginCipherListView(
+                match = UriMatchType.DOMAIN,
+                uri = SHOP_APP_URI,
+                id = "app",
+            )
+            val ciphers = listOf(guessedCipher, verifiedCipher, appCipher)
+
+            assertEquals(
+                listOf(appCipher, verifiedCipher, guessedCipher),
+                cipherMatchingManager.filterCiphersForMatches(
+                    cipherListViews = ciphers,
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+            assertEquals(
+                setOf("guessed"),
+                cipherMatchingManager.getUnverifiedMatchIds(
+                    cipherListViews = ciphers,
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+        }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `getUnverifiedMatchIds should return nothing when the guessed website is verified`() =
+        runTest {
+            setupMocksForVerifiedWebsite()
+            val cipher = createLoginCipherListView(UriMatchType.DOMAIN, "https://unrelated.example")
+            mutableDomainsStateFlow.value = DataState.Loaded(
+                DomainsData(
+                    equivalentDomains = listOf(listOf("fakeshop.com", "unrelated.example", "example.org")),
+                    globalEquivalentDomains = emptyList(),
+                ),
+            )
+
+            assertEquals(
+                emptySet<String>(),
+                cipherMatchingManager.getUnverifiedMatchIds(
+                    cipherListViews = listOf(cipher),
+                    matchUri = SHOP_APP_URI,
+                ),
+            )
+        }
+
+    @Test
+    fun `getUnverifiedMatchIds should return nothing for a website`() = runTest {
+        assertEquals(
+            emptySet<String>(),
+            cipherMatchingManager.getUnverifiedMatchIds(
+                cipherListViews = ciphers,
+                matchUri = "https://example.org",
+            ),
+        )
+    }
+
     /**
      * Setup an app that Android has verified belongs to www.example.org.
      */
@@ -568,6 +646,7 @@ class CipherMatchingManagerTest {
     private fun createLoginCipherListView(
         match: UriMatchType,
         uri: String,
+        id: String = "cipherId",
     ): CipherListView {
         val loginUriView: LoginUriView = mockk {
             every { this@mockk.match } returns match
@@ -577,6 +656,7 @@ class CipherMatchingManagerTest {
             every { uris } returns listOf(loginUriView)
         }
         return mockk {
+            every { this@mockk.id } returns id
             every { type } returns CipherListViewType.Login(loginListView)
         }
     }

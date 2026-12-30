@@ -63,6 +63,7 @@ class InlinePresentationSpecExtensionsTest {
         val autofillCipher: AutofillCipher.Card = mockk {
             every { this@mockk.name } returns AUTOFILL_CIPHER_NAME
             every { this@mockk.subtitle } returns AUTOFILL_CIPHER_SUBTITLE
+            every { this@mockk.isUnverifiedMatch } returns false
             every { this@mockk.iconRes } returns BitwardenDrawable.ic_payment_card
         }
         val pendingIntent: PendingIntent = mockk()
@@ -100,6 +101,7 @@ class InlinePresentationSpecExtensionsTest {
         val autofillCipher: AutofillCipher.Card = mockk {
             every { this@mockk.name } returns AUTOFILL_CIPHER_NAME
             every { this@mockk.subtitle } returns AUTOFILL_CIPHER_SUBTITLE
+            every { this@mockk.isUnverifiedMatch } returns false
             every { this@mockk.iconRes } returns iconRes
         }
         val pendingIntent: PendingIntent = mockk()
@@ -160,6 +162,7 @@ class InlinePresentationSpecExtensionsTest {
         val autofillCipher: AutofillCipher.Login = mockk {
             every { this@mockk.name } returns AUTOFILL_CIPHER_NAME
             every { this@mockk.subtitle } returns AUTOFILL_CIPHER_SUBTITLE
+            every { this@mockk.isUnverifiedMatch } returns false
             every { this@mockk.iconRes } returns BitwardenDrawable.ic_globe
         }
         val pendingIntent: PendingIntent = mockk()

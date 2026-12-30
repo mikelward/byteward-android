@@ -193,13 +193,19 @@ class BitwardenCredentialManagerImpl(
             .callingAppInfo
             ?.packageName
             ?.let { packageName ->
+                val matchUri = packageName.toAndroidAppUriString()
+                val matchingCiphers = cipherMatchingManager.filterCiphersForMatches(
+                    cipherListViews = cipherListViews,
+                    matchUri = matchUri,
+                )
                 getCredentialsRequest
                     .beginGetPasswordOptions
                     .toPasswordCredentialEntries(
                         userId = getCredentialsRequest.userId,
-                        cipherListViews = cipherMatchingManager.filterCiphersForMatches(
-                            cipherListViews = cipherListViews,
-                            matchUri = packageName.toAndroidAppUriString(),
+                        cipherListViews = matchingCiphers,
+                        unverifiedMatchIds = cipherMatchingManager.getUnverifiedMatchIds(
+                            cipherListViews = matchingCiphers,
+                            matchUri = matchUri,
                         ),
                     )
             }
@@ -415,6 +421,7 @@ class BitwardenCredentialManagerImpl(
     private fun List<BeginGetPasswordOption>.toPasswordCredentialEntries(
         userId: String,
         cipherListViews: List<CipherListView>,
+        unverifiedMatchIds: Set<String>,
     ): List<CredentialEntry> {
         if (this.isEmpty()) return emptyList()
 
@@ -424,6 +431,7 @@ class BitwardenCredentialManagerImpl(
                 cipherListViews = cipherListViews,
                 beginGetPasswordCredentialOptions = this,
                 isUserVerified = isUserVerified,
+                unverifiedMatchIds = unverifiedMatchIds,
             )
     }
 

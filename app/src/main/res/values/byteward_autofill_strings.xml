@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Byteward's own autofill text. -->
+<resources>
+    <string name="byteward_unverified_app">Unverified app</string>
+    <string name="byteward_unverified_app_x">Unverified app · %1$s</string>
+</resources>

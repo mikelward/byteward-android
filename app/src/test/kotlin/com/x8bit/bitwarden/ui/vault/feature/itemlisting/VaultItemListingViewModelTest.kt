@@ -163,12 +163,18 @@ class VaultItemListingViewModelTest : BaseViewModelTest() {
     private val autofillSelectionManager: AutofillSelectionManager = AutofillSelectionManagerImpl()
 
     private var mockFilteredCiphers: List<CipherListView>? = null
+    private var mockUnverifiedMatchIds: Set<String> = emptySet()
     private val cipherMatchingManager: CipherMatchingManager = object : CipherMatchingManager {
         // Just do no-op filtering unless we have mock filtered data
         override suspend fun filterCiphersForMatches(
             cipherListViews: List<CipherListView>,
             matchUri: String,
         ): List<CipherListView> = mockFilteredCiphers ?: cipherListViews
+
+        override suspend fun getUnverifiedMatchIds(
+            cipherListViews: List<CipherListView>,
+            matchUri: String,
+        ): Set<String> = mockUnverifiedMatchIds
     }
 
     private val clock: Clock = Clock.fixed(
@@ -2843,6 +2849,45 @@ class VaultItemListingViewModelTest : BaseViewModelTest() {
                 )
                     .copy(autofillSelectionData = autofillSelectionData),
                 viewModel.stateFlow.value,
+            )
+        }
+
+    @Test
+    fun `vaultDataStateFlow Loaded should mark logins that are unverified matches for autofill`() =
+        runTest {
+            setupMockUri()
+            mockUnverifiedMatchIds = setOf("mockId-2")
+            specialCircumstanceManager.specialCircumstance =
+                SpecialCircumstance.AutofillSelection(
+                    autofillSelectionData = AutofillSelectionData(
+                        type = AutofillSelectionData.Type.LOGIN,
+                        framework = AutofillSelectionData.Framework.AUTOFILL,
+                        uri = "androidapp://com.example.shop",
+                    ),
+                    shouldFinishWhenComplete = true,
+                )
+            val viewModel = createVaultItemListingViewModel()
+
+            mutableVaultDataStateFlow.value = DataState.Loaded(
+                data = VaultData(
+                    decryptCipherListResult = createMockDecryptCipherListResult(
+                        number = 1,
+                        successes = listOf(
+                            createMockCipherListView(number = 1),
+                            createMockCipherListView(number = 2),
+                        ),
+                    ),
+                    folderViewList = emptyList(),
+                    collectionViewList = emptyList(),
+                    sendViewList = emptyList(),
+                ),
+            )
+
+            val content = viewModel.stateFlow.value.viewState
+                as VaultItemListingState.ViewState.Content
+            assertEquals(
+                mapOf("mockId-1" to false, "mockId-2" to true),
+                content.displayItemList.associate { it.id to it.isUnverifiedMatch },
             )
         }
 

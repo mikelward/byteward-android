@@ -131,6 +131,7 @@ fun VaultData.toViewState(
     totpData: TotpData?,
     isPremiumUser: Boolean,
     restrictItemTypesPolicyOrgIds: List<String>,
+    unverifiedMatchIds: Set<String> = emptySet(),
 ): VaultItemListingState.ViewState {
     val filteredCipherViewList = decryptCipherListResult
         .successes
@@ -194,6 +195,7 @@ fun VaultData.toViewState(
                         isAutofill = autofillSelectionData != null,
                         isFido2Creation = createCredentialRequestData != null,
                         isPremiumUser = isPremiumUser,
+                        unverifiedMatchIds = unverifiedMatchIds,
                     ),
                 ),
             displayFolderList = folderList.map { folderView ->
@@ -466,6 +468,7 @@ private fun List<CipherListView>.toDisplayItemList(
     isAutofill: Boolean,
     isFido2Creation: Boolean,
     isPremiumUser: Boolean,
+    unverifiedMatchIds: Set<String>,
 ): List<VaultItemListingState.DisplayItem> =
     this.map {
         it.toDisplayItem(
@@ -475,6 +478,7 @@ private fun List<CipherListView>.toDisplayItemList(
             isAutofill = isAutofill,
             isFido2Creation = isFido2Creation,
             isPremiumUser = isPremiumUser,
+            isUnverifiedMatch = it.id in unverifiedMatchIds,
         )
     }
 
@@ -499,6 +503,7 @@ private fun CipherListView.toDisplayItem(
     isAutofill: Boolean,
     isFido2Creation: Boolean,
     isPremiumUser: Boolean,
+    isUnverifiedMatch: Boolean,
 ): VaultItemListingState.DisplayItem =
     VaultItemListingState.DisplayItem(
         id = id.orEmpty(),
@@ -536,6 +541,7 @@ private fun CipherListView.toDisplayItem(
             .Vault(
                 type = this.type.toSdkCipherType(),
             ),
+        isUnverifiedMatch = isUnverifiedMatch,
     )
 
 @Suppress("MaxLineLength")
