@@ -13,6 +13,10 @@ private const val DEFAULT_FED_RAMP_EVENTS_URL: String = "https://events.bitwarde
 private const val DEFAULT_US_IDENTITY_URL: String = "https://identity.bitwarden.com"
 private const val DEFAULT_EU_IDENTITY_URL: String = "https://identity.bitwarden.eu"
 private const val DEFAULT_FED_RAMP_IDENTITY_URL: String = "https://identity.bitwarden-gov.com"
+private const val DEFAULT_US_NOTIFICATIONS_URL: String = "https://notifications.bitwarden.com"
+private const val DEFAULT_EU_NOTIFICATIONS_URL: String = "https://notifications.bitwarden.eu"
+private const val DEFAULT_FED_RAMP_NOTIFICATIONS_URL: String =
+    "https://notifications.bitwarden-gov.com"
 private const val DEFAULT_US_WEB_VAULT_URL: String = "https://vault.bitwarden.com"
 private const val DEFAULT_EU_WEB_VAULT_URL: String = "https://vault.bitwarden.eu"
 private const val DEFAULT_FED_RAMP_WEB_VAULT_URL: String = "https://vault.bitwarden-gov.com"
@@ -64,6 +68,21 @@ val Environment.baseIdentityUrl: String
             this.environmentUrlData.identity.sanitizeUrl
                 ?: this.environmentUrlData.base.sanitizeUrl?.let { "$it/identity" }
                 ?: DEFAULT_US_IDENTITY_URL
+        }
+    }
+
+/**
+ * Returns the base URL for live notifications, or `null` if a self-hosted environment doesn't have
+ * one. There is no default, because the user's access token must not go to someone else's server.
+ */
+val Environment.baseNotificationsUrlOrNull: String?
+    get() = when (this) {
+        is Environment.Prod.Us -> DEFAULT_US_NOTIFICATIONS_URL
+        is Environment.Prod.Eu -> DEFAULT_EU_NOTIFICATIONS_URL
+        is Environment.Prod.FedRamp -> DEFAULT_FED_RAMP_NOTIFICATIONS_URL
+        is Environment.SelfHosted -> {
+            this.environmentUrlData.notifications.sanitizeUrl
+                ?: this.environmentUrlData.base.sanitizeUrl?.let { "$it/notifications" }
         }
     }
 

@@ -14,10 +14,12 @@ import com.bitwarden.cxf.registry.CredentialExchangeRegistry
 import com.bitwarden.cxf.registry.dsl.credentialExchangeRegistry
 import com.bitwarden.data.datasource.disk.ConfigDiskSource
 import com.bitwarden.data.manager.NativeLibraryManager
+import com.bitwarden.data.manager.appstate.AppStateManager
 import com.bitwarden.data.repository.ServerConfigRepository
 import com.bitwarden.network.BitwardenServiceClient
 import com.bitwarden.network.model.BitwardenServiceClientConfig
 import com.bitwarden.network.service.EventService
+import com.bitwarden.network.service.NotificationHubService
 import com.bitwarden.network.service.PushService
 import com.x8bit.bitwarden.data.auth.datasource.disk.AuthDiskSource
 import com.x8bit.bitwarden.data.auth.datasource.sdk.AuthSdkSource
@@ -77,6 +79,8 @@ import com.x8bit.bitwarden.data.platform.manager.garbage.GarbageCollectionManage
 import com.x8bit.bitwarden.data.platform.manager.garbage.GarbageCollectionManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.keyrotation.KeyRotationManager
 import com.x8bit.bitwarden.data.platform.manager.keyrotation.KeyRotationManagerImpl
+import com.x8bit.bitwarden.data.platform.manager.liveupdates.LiveUpdatesManager
+import com.x8bit.bitwarden.data.platform.manager.liveupdates.LiveUpdatesManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.log.SettingsLogManager
 import com.x8bit.bitwarden.data.platform.manager.log.SettingsLogManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.network.NetworkConfigManager
@@ -335,6 +339,26 @@ object PlatformManagerModule {
         authDiskSource = authDiskSource,
         settingsDiskSource = settingsDiskSource,
         policyManager = policyManager,
+        dispatcherManager = dispatcherManager,
+    )
+
+    @Provides
+    @Singleton
+    fun provideLiveUpdatesManager(
+        appStateManager: AppStateManager,
+        authDiskSource: AuthDiskSource,
+        networkConnectionManager: NetworkConnectionManager,
+        notificationHubService: NotificationHubService,
+        pushManager: PushManager,
+        clock: Clock,
+        dispatcherManager: DispatcherManager,
+    ): LiveUpdatesManager = LiveUpdatesManagerImpl(
+        appStateManager = appStateManager,
+        authDiskSource = authDiskSource,
+        networkConnectionManager = networkConnectionManager,
+        notificationHubService = notificationHubService,
+        pushManager = pushManager,
+        clock = clock,
         dispatcherManager = dispatcherManager,
     )
 
