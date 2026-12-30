@@ -23,3 +23,12 @@ keeps upstream's files untouched (so upstream merges don't conflict, and the
 Authenticator app, which also uses `:ui`, keeps Bitwarden's branding). That
 includes `app/src/main/res/values*/byteward_strings*.xml`, which hold the
 Byteward wording for the `:ui` strings where the app refers to itself.
+
+# List of our changes
+
+[CHANGES.md](../../CHANGES.md) links every commit that isn't in Bitwarden's version. Rewrite it
+once `main` has been rebased onto upstream, since that changes every commit's hash:
+
+```sh
+scripts/byteward/update-changes.py
+```
