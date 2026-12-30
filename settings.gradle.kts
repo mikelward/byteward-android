@@ -4,8 +4,14 @@ import java.util.Properties
 pluginManagement {
     repositories {
         google()
-        mavenCentral()
+        // Byteward: Google's mirror of Maven Central, tried first because Central answers CI
+        // with error 429 (too many requests). What the mirror lacks still comes from Central.
+        maven {
+            name = "MavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
@@ -24,7 +30,16 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        mavenCentral()
+        // Byteward: Google's mirror of Maven Central, tried first because Central answers CI
+        // with error 429 (too many requests). What the mirror lacks still comes from Central.
+        maven {
+            name = "MavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
+        mavenCentral {
+            // Only on GitHub Packages, so an error here mustn't stop the lookup.
+            content { excludeGroup("com.bitwarden") }
+        }
         maven {
             name = "GitHubPackages (Bitwarden)"
             url = uri("https://maven.pkg.github.com/bitwarden/sdk")
