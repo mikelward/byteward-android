@@ -169,7 +169,9 @@ class AutofillCipherProviderTest {
     private val authRepository: AuthRepository = mockk {
         every { activeUserId } returns ACTIVE_USER_ID
     }
-    private val cipherMatchingManager: CipherMatchingManager = mockk()
+    private val cipherMatchingManager: CipherMatchingManager = mockk {
+        coEvery { getUnverifiedMatchIds(any(), any()) } returns emptySet()
+    }
     private val mutableVaultStateFlow = MutableStateFlow<List<VaultUnlockData>>(
         emptyList(),
     )
@@ -487,6 +489,11 @@ class AutofillCipherProviderTest {
             // Verify
             assertEquals(expected, actual)
             coVerify(exactly = 1) { vaultRepository.getCipher(LOGIN_WITH_TOTP_CIPHER_ID) }
+            // Unverified matches are marked.
+            coEvery { cipherMatchingManager.getUnverifiedMatchIds(any(), any()) } returns
+                setOf(LOGIN_WITHOUT_TOTP_CIPHER_ID)
+            val ciphers = autofillCipherProvider.getLoginAutofillCiphers(uri = URI)
+            assertEquals(listOf(false, true), ciphers.map { it.isUnverifiedMatch })
             coVerify {
                 cipherMatchingManager.filterCiphersForMatches(
                     cipherListViews = filteredCipherViews,

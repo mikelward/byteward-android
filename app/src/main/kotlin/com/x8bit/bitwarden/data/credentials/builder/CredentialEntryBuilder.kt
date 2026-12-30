@@ -23,12 +23,14 @@ interface CredentialEntryBuilder {
     ): List<PublicKeyCredentialEntry>
 
     /**
-     * Build password credential entries from the given cipher views and options.
+     * Build password credential entries from the given cipher views and options. Entries for the
+     * [unverifiedMatchIds] warn that nothing confirms the app belongs to the login's website.
      */
     fun buildPasswordCredentialEntries(
         userId: String,
         cipherListViews: List<CipherListView>,
         beginGetPasswordCredentialOptions: List<BeginGetPasswordOption>,
         isUserVerified: Boolean,
+        unverifiedMatchIds: Set<String> = emptySet(),
     ): List<PasswordCredentialEntry>
 }

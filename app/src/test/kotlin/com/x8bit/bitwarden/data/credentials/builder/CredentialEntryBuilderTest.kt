@@ -11,13 +11,16 @@ import androidx.credentials.provider.PublicKeyCredentialEntry
 import com.bitwarden.core.data.util.mockBuilder
 import com.bitwarden.core.util.isBuildVersionAtLeast
 import com.bitwarden.fido.Fido2CredentialAutofillView
+import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.vault.CipherListView
 import com.bitwarden.vault.CipherListViewType
+import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.credentials.manager.CredentialManagerPendingIntentManager
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createMockCipherListView
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createMockFido2CredentialAutofillView
 import com.x8bit.bitwarden.data.vault.datasource.sdk.model.createMockLoginListView
+import com.x8bit.bitwarden.ui.autofill.util.isSystemDarkMode
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -321,6 +324,43 @@ class CredentialEntryBuilderTest {
                 anyConstructed<PasswordCredentialEntry.Builder>().setIcon(mockIcon)
             }
         }
+
+    @Test
+    fun `buildPasswordCredentialEntries should warn about unverified matches`() {
+        mockkStatic(Context::isSystemDarkMode)
+        every { mockContext.isSystemDarkMode } returns false
+        every {
+            mockContext.getString(R.string.byteward_unverified_app_x, "mockName-1")
+        } returns "Unverified app · mockName-1"
+        val warningIcon = mockk<Icon>()
+        every { IconCompat.createWithResource(any(), BitwardenDrawable.ic_warning) } returns mockk {
+            every { setTint(any<Int>()) } returns this
+            every { toIcon(mockContext) } returns warningIcon
+        }
+        mockBuilder<PasswordCredentialEntry.Builder> { it.setDisplayName(any()) }
+        mockBuilder<PasswordCredentialEntry.Builder> { it.setAutoSelectAllowed(any()) }
+
+        credentialEntryBuilder.buildPasswordCredentialEntries(
+            userId = "userId",
+            cipherListViews = listOf(
+                createMockCipherListView(
+                    number = 1,
+                    type = CipherListViewType.Login(createMockLoginListView(number = 1)),
+                ),
+            ),
+            beginGetPasswordCredentialOptions = listOf(mockBeginGetPasswordOption),
+            isUserVerified = true,
+            unverifiedMatchIds = setOf("mockId-1"),
+        )
+
+        verify {
+            anyConstructed<PasswordCredentialEntry.Builder>()
+                .setDisplayName("Unverified app · mockName-1")
+            anyConstructed<PasswordCredentialEntry.Builder>().setAutoSelectAllowed(false)
+            anyConstructed<PasswordCredentialEntry.Builder>().setIcon(warningIcon)
+        }
+        unmockkStatic(Context::isSystemDarkMode)
+    }
 
     @Test
     fun `buildPasswordCredentialEntries should set biometric prompt data correctly`() = runTest {

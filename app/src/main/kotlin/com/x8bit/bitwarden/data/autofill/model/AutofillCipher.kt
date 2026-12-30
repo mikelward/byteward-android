@@ -34,6 +34,11 @@ sealed class AutofillCipher {
     abstract val cipherId: String?
 
     /**
+     * Whether nothing confirms that the app being filled belongs to this cipher's website.
+     */
+    open val isUnverifiedMatch: Boolean get() = false
+
+    /**
      * The card [AutofillCipher] model. This contains all of the data for building fulfilling a card
      * partition.
      */
@@ -67,9 +72,14 @@ sealed class AutofillCipher {
         val password: String,
         val username: String,
         val website: String,
+        override val isUnverifiedMatch: Boolean = false,
     ) : AutofillCipher() {
         override val iconRes: Int
-            @DrawableRes get() = BitwardenDrawable.ic_globe
+            @DrawableRes get() = if (isUnverifiedMatch) {
+                BitwardenDrawable.ic_warning
+            } else {
+                BitwardenDrawable.ic_globe
+            }
     }
 
     /**

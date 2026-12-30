@@ -13,4 +13,14 @@ interface CipherMatchingManager {
         cipherListViews: List<CipherListView>,
         matchUri: String,
     ): List<CipherListView>
+
+    /**
+     * Returns the IDs of the [cipherListViews] that match the app [matchUri] only because its
+     * package name looks like it belongs to their website. Any app can choose its package name, so
+     * the user should check the app before filling one of these.
+     */
+    suspend fun getUnverifiedMatchIds(
+        cipherListViews: List<CipherListView>,
+        matchUri: String,
+    ): Set<String>
 }

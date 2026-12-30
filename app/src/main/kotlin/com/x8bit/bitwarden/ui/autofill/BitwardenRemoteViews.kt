@@ -14,6 +14,7 @@ import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.autofill.model.AutofillAppInfo
 import com.x8bit.bitwarden.data.autofill.model.AutofillCipher
 import com.x8bit.bitwarden.ui.autofill.util.getAutofillSuggestionContentDescription
+import com.x8bit.bitwarden.ui.autofill.util.getSuggestionSubtitle
 import com.x8bit.bitwarden.ui.autofill.util.isSystemDarkMode
 
 /**
@@ -26,9 +27,13 @@ fun buildAutofillRemoteViews(
     buildAutofillRemoteViews(
         autofillAppInfo = autofillAppInfo,
         name = autofillCipher.name,
-        subtitle = autofillCipher.subtitle,
+        subtitle = autofillCipher.getSuggestionSubtitle(context = autofillAppInfo.context),
         iconRes = autofillCipher.iconRes,
-        shouldTintIcon = true,
+        iconTint = if (autofillCipher.isUnverifiedMatch) {
+            autofillAppInfo.context.warningIconTint
+        } else {
+            autofillAppInfo.context.iconTint
+        },
         autofillContentDescription = getAutofillSuggestionContentDescription(
             autofillCipher = autofillCipher,
             autofillAppInfo = autofillAppInfo,
@@ -53,7 +58,7 @@ fun buildVaultItemAutofillRemoteViews(
             }
         },
         iconRes = BitwardenDrawable.logo_bitwarden_icon,
-        shouldTintIcon = false,
+        iconTint = null,
         autofillContentDescription = null,
     )
 
@@ -64,7 +69,7 @@ private fun buildAutofillRemoteViews(
     name: String,
     subtitle: String,
     @DrawableRes iconRes: Int,
-    shouldTintIcon: Boolean,
+    iconTint: Color?,
 ): RemoteViews =
     RemoteViews(
         autofillAppInfo.packageName,
@@ -104,11 +109,11 @@ private fun buildAutofillRemoteViews(
                 "setTextColor",
                 autofillAppInfo.context.secondaryText.toArgb(),
             )
-            if (shouldTintIcon) {
+            iconTint?.let {
                 setInt(
                     R.id.icon,
                     "setColorFilter",
-                    autofillAppInfo.context.iconTint.toArgb(),
+                    it.toArgb(),
                 )
             }
         }
@@ -117,6 +122,7 @@ private val Context.bitwardenColorScheme: BitwardenColorScheme
     get() = if (isSystemDarkMode) darkBitwardenColorScheme else lightBitwardenColorScheme
 
 val Context.iconTint: Color get() = bitwardenColorScheme.icon.primary
+val Context.warningIconTint: Color get() = bitwardenColorScheme.status.weak2
 private val Context.primaryText: Color get() = bitwardenColorScheme.text.primary
 private val Context.secondaryText: Color get() = bitwardenColorScheme.text.secondary
 private val Context.background: Color get() = bitwardenColorScheme.background.primary

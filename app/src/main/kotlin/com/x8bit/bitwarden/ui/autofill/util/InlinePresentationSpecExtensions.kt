@@ -19,6 +19,7 @@ import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.autofill.model.AutofillAppInfo
 import com.x8bit.bitwarden.data.autofill.model.AutofillCipher
 import com.x8bit.bitwarden.ui.autofill.iconTint
+import com.x8bit.bitwarden.ui.autofill.warningIconTint
 import timber.log.Timber
 
 /**
@@ -42,7 +43,7 @@ fun InlinePresentationSpec.createCipherInlinePresentationOrNull(
         autofillAppInfo = autofillAppInfo,
         autofillCipher = autofillCipher,
         title = autofillCipher.name,
-        subtitle = autofillCipher.subtitle,
+        subtitle = autofillCipher.getSuggestionSubtitle(context = autofillAppInfo.context),
         iconRes = autofillCipher.iconRes,
         shouldTintIcon = true,
     )
@@ -96,7 +97,13 @@ private fun InlinePresentationSpec.createInlinePresentationOrNull(
         )
         .run {
             if (shouldTintIcon) {
-                setTint(autofillAppInfo.context.iconTint.toArgb())
+                setTint(
+                    if (autofillCipher?.isUnverifiedMatch == true) {
+                        autofillAppInfo.context.warningIconTint.toArgb()
+                    } else {
+                        autofillAppInfo.context.iconTint.toArgb()
+                    },
+                )
             } else {
                 // Remove tinting
                 setTintBlendMode(BlendMode.DST)

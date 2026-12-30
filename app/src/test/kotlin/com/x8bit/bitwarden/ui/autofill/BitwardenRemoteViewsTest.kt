@@ -36,6 +36,7 @@ class BitwardenRemoteViewsTest {
         every { this@mockk.iconRes } returns ICON_RES
         every { this@mockk.name } returns NAME
         every { this@mockk.subtitle } returns SUBTITLE
+        every { this@mockk.isUnverifiedMatch } returns false
     }
 
     @BeforeEach

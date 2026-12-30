@@ -43,7 +43,31 @@ internal class CipherMatchingManagerImpl(
     override suspend fun filterCiphersForMatches(
         cipherListViews: List<CipherListView>,
         matchUri: String,
-    ): List<CipherListView> {
+    ): List<CipherListView> =
+        findMatches(cipherListViews = cipherListViews, matchUri = matchUri).map { it.first }
+
+    override suspend fun getUnverifiedMatchIds(
+        cipherListViews: List<CipherListView>,
+        matchUri: String,
+    ): Set<String> =
+        // Only apps are ever matched by a guess, so skip the work for websites.
+        if (matchUri.isAndroidApp()) {
+            findMatches(cipherListViews = cipherListViews, matchUri = matchUri)
+                .filter { (_, result) -> result == MatchResult.UNVERIFIED }
+                .mapNotNull { (cipherListView, _) -> cipherListView.id }
+                .toSet()
+        } else {
+            emptySet()
+        }
+
+    /**
+     * Returns the [cipherListViews] that match [matchUri] with the quality of each match, best
+     * matches first.
+     */
+    private suspend fun findMatches(
+        cipherListViews: List<CipherListView>,
+        matchUri: String,
+    ): List<Pair<CipherListView, MatchResult>> {
         val equivalentDomainsData = vaultRepository
             .domainsStateFlow
             .mapNotNull { it.data }
@@ -67,15 +91,12 @@ internal class CipherMatchingManagerImpl(
             appWebsiteDomains = getAppWebsiteDomains(matchUri = matchUri),
         )
 
-        val exactMatchingCiphers = mutableListOf<CipherListView>()
-        val fuzzyMatchingCiphers = mutableListOf<CipherListView>()
-
         val isDesktopAutoTypeEnabled = featureFlagManager.getFeatureFlag(
             key = FlagKey.DesktopAutoType,
         )
-        cipherListViews
-            .forEach { cipherListView ->
-                val matchResult = checkForCipherMatch(
+        return cipherListViews
+            .map { cipherListView ->
+                cipherListView to checkForCipherMatch(
                     resourceCacheManager = resourceCacheManager,
                     cipherListView = cipherListView,
                     defaultUriMatchType = defaultUriMatchType,
@@ -84,15 +105,10 @@ internal class CipherMatchingManagerImpl(
                     matchingDomains = matchingDomains,
                     isDesktopAutoTypeEnabled = isDesktopAutoTypeEnabled,
                 )
-
-                when (matchResult) {
-                    MatchResult.EXACT -> exactMatchingCiphers.add(cipherListView)
-                    MatchResult.FUZZY -> fuzzyMatchingCiphers.add(cipherListView)
-                    MatchResult.NONE -> Unit
-                }
             }
-
-        return exactMatchingCiphers + fuzzyMatchingCiphers
+            .filter { (_, result) -> result != MatchResult.NONE }
+            // The sort is stable, so equally good matches keep their order.
+            .sortedBy { (_, result) -> result }
     }
 
     /**
@@ -115,8 +131,8 @@ internal class CipherMatchingManagerImpl(
  * the [DomainsData], this will return all matching domains. Otherwise, it will return
  * [matchDomain] or [matchUri] depending on [isAndroidApp].
  *
- * The [appWebsiteDomains], and any domains equivalent to them, are fuzzy matches so that logins
- * saved for the app itself are listed first.
+ * The [appWebsiteDomains], and any domains equivalent to them, are verified matches. Domains that
+ * are only suggested by the app's package name are unverified matches.
  */
 private fun getMatchingDomains(
     domainsData: DomainsData,
@@ -135,7 +151,8 @@ private fun getMatchingDomains(
         )
 
     val exactMatchDomains = mutableListOf<String>()
-    val fuzzyMatchDomains = appWebsiteDomains.toMutableList()
+    val verifiedMatchDomains = appWebsiteDomains.toMutableList()
+    val unverifiedMatchDomains = mutableListOf<String>()
     equivalentDomainsList
         .forEach { equivalentDomains ->
             when {
@@ -143,10 +160,12 @@ private fun getMatchingDomains(
                     exactMatchDomains.addAll(equivalentDomains)
                 }
 
-                isAndroidApp &&
-                    (equivalentDomains.contains(androidAppWebHost) ||
-                        equivalentDomains.any { it in appWebsiteDomains }) -> {
-                    fuzzyMatchDomains.addAll(equivalentDomains)
+                isAndroidApp && equivalentDomains.any { it in appWebsiteDomains } -> {
+                    verifiedMatchDomains.addAll(equivalentDomains)
+                }
+
+                isAndroidApp && equivalentDomains.contains(androidAppWebHost) -> {
+                    unverifiedMatchDomains.addAll(equivalentDomains)
                 }
 
                 !isAndroidApp && equivalentDomains.contains(matchDomain) -> {
@@ -163,7 +182,8 @@ private fun getMatchingDomains(
 
     return MatchingDomains(
         exactMatches = exactMatchDomains,
-        fuzzyMatches = fuzzyMatchDomains,
+        verifiedMatches = verifiedMatchDomains,
+        unverifiedMatches = unverifiedMatchDomains,
     )
 }
 
@@ -203,11 +223,7 @@ private fun checkForCipherMatch(
             )
         }
 
-    return matchResults
-        ?.firstOrNull { it == MatchResult.EXACT }
-        ?: matchResults
-            ?.firstOrNull { it == MatchResult.FUZZY }
-        ?: MatchResult.NONE
+    return matchResults?.minOrNull() ?: MatchResult.NONE
 }
 
 /**
@@ -284,22 +300,31 @@ private fun checkUriForDomainMatch(
     isAndroidApp: Boolean,
     matchingDomains: MatchingDomains,
     uri: String,
-): MatchResult = when {
-    matchingDomains.exactMatches.contains(uri) -> MatchResult.EXACT
-    isAndroidApp && matchingDomains.fuzzyMatches.contains(uri) -> MatchResult.FUZZY
-    else -> {
-        val domain = uri
-            .getDomainOrNull(resourceCacheManager = resourceCacheManager)
-            ?.lowercase()
+): MatchResult =
+    matchingDomains
+        .check(domain = uri, isAndroidApp = isAndroidApp)
+        .takeUnless { it == MatchResult.NONE }
+        ?: matchingDomains.check(
+            domain = uri
+                .getDomainOrNull(resourceCacheManager = resourceCacheManager)
+                ?.lowercase(),
+            isAndroidApp = isAndroidApp,
+        )
 
-        // We only care about fuzzy matches if we are isAndroidApp is true because the fuzzu
-        // matches are generated using a app URI derived host or the app's verified websites.
-        when {
-            matchingDomains.exactMatches.contains(domain) -> MatchResult.EXACT
-            isAndroidApp && matchingDomains.fuzzyMatches.contains(domain) -> MatchResult.FUZZY
-            else -> MatchResult.NONE
-        }
-    }
+/**
+ * Check which kind of match [domain] is.
+ */
+private fun MatchingDomains.check(
+    domain: String?,
+    isAndroidApp: Boolean,
+): MatchResult = when {
+    exactMatches.contains(domain) -> MatchResult.EXACT
+    // The other matches come from the app's verified websites or its package name, so they only
+    // apply to apps.
+    !isAndroidApp -> MatchResult.NONE
+    verifiedMatches.contains(domain) -> MatchResult.VERIFIED
+    unverifiedMatches.contains(domain) -> MatchResult.UNVERIFIED
+    else -> MatchResult.NONE
 }
 
 /**
@@ -314,14 +339,24 @@ private fun exactIfTrue(condition: Boolean): MatchResult =
  */
 private data class MatchingDomains(
     val exactMatches: List<String>,
-    val fuzzyMatches: List<String>,
+    val verifiedMatches: List<String>,
+    val unverifiedMatches: List<String>,
 )
 
 /**
- * A enum to represent the quality of a match.
+ * A enum to represent the quality of a match, from best to worst.
  */
 private enum class MatchResult {
     EXACT,
-    FUZZY,
+
+    /**
+     * The website belongs to the app, according to Android's link verification.
+     */
+    VERIFIED,
+
+    /**
+     * The app's package name looks like the website's, but nothing confirms that they are related.
+     */
+    UNVERIFIED,
     NONE,
 }

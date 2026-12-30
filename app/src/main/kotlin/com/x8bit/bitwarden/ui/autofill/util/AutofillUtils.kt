@@ -1,5 +1,6 @@
 package com.x8bit.bitwarden.ui.autofill.util
 
+import android.content.Context
 import androidx.core.content.ContextCompat
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.x8bit.bitwarden.data.autofill.model.AutofillAppInfo
@@ -21,8 +22,15 @@ fun getAutofillSuggestionContentDescription(
             autofillAppInfo = autofillAppInfo,
         ),
         autofillCipher.name,
-        autofillCipher.subtitle,
+        autofillCipher.getSuggestionSubtitle(context = autofillAppInfo.context),
     )
+
+/**
+ * The subtitle to show for this [AutofillCipher] in a suggestion, with a warning if nothing
+ * confirms that the app belongs to its website.
+ */
+fun AutofillCipher.getSuggestionSubtitle(context: Context): String =
+    if (isUnverifiedMatch) context.getUnverifiedAppText(text = subtitle) else subtitle
 
 private fun getAutofillSuggestionCipherType(
     autofillCipher: AutofillCipher,

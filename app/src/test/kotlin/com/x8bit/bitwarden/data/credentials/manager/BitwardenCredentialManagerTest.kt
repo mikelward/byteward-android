@@ -130,7 +130,11 @@ class BitwardenCredentialManagerTest {
         every { decryptCipherListResultStateFlow } returns mutableDecryptCipherListResultStateFlow
     }
     private val mockCredentialEntryBuilder = mockk<CredentialEntryBuilder>()
-    private val mockCipherMatchingManager = mockk<CipherMatchingManager>()
+    private val mockCipherMatchingManager = mockk<CipherMatchingManager> {
+        coEvery {
+            getUnverifiedMatchIds(cipherListViews = any(), matchUri = any())
+        } returns emptySet()
+    }
     private val mockPasskeyAttestationOptionsSanitizer = mockk<PasskeyAttestationOptionsSanitizer> {
         every { sanitize(any()) } returns mockPasskeyAttestationOptions
     }
