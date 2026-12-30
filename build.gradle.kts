@@ -208,6 +208,13 @@ subprojects {
             // Explicitly setting the user Country and Language because tests assume en-US
             "-Duser.country=US" +
             "-Duser.language=en"
+        // Byteward: Robolectric downloads Android itself, outside Gradle's repositories and cache.
+        // This is the mirror in settings.gradle.kts.
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven-central.storage-download.googleapis.com/maven2",
+        )
+        systemProperty("robolectric.dependency.repo.id", "google-maven-central")
     }
 }
 
