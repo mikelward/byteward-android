@@ -431,14 +431,21 @@ interface SettingsDiskSource : FlightRecorderDiskSource {
     fun storeDefaultUriMatchType(userId: String, uriMatchType: UriMatchType?)
 
     /**
-     * Gets the username to prefill when creating a new login for the given [userId].
+     * Gets the username the given [userId] chose for new logins in the vault of the given
+     * [organizationId], or in their own vault when it is `null`.
      */
-    fun getDefaultLoginUsername(userId: String): String?
+    fun getDefaultLoginUsername(userId: String, organizationId: String?): String?
 
     /**
-     * Stores the username to prefill when creating a new login for the given [userId].
+     * Stores the username the given [userId] chose for new logins in the vault of the given
+     * [organizationId], or in their own vault when it is `null`.
      */
-    fun storeDefaultLoginUsername(userId: String, username: String?)
+    fun storeDefaultLoginUsername(userId: String, organizationId: String?, username: String?)
+
+    /**
+     * Clears the usernames the given [userId] chose for new logins in every vault.
+     */
+    fun clearDefaultLoginUsernames(userId: String)
 
     /**
      * Gets the value for whether the autofill save prompt should be disabled for the

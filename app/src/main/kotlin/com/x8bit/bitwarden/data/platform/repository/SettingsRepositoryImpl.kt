@@ -272,15 +272,22 @@ class SettingsRepositoryImpl(
             )
         }
 
-    override var defaultLoginUsername: String?
-        get() = activeUserId?.let { settingsDiskSource.getDefaultLoginUsername(userId = it) }
-        set(value) {
-            val userId = activeUserId ?: return
-            settingsDiskSource.storeDefaultLoginUsername(
-                userId = userId,
-                username = value?.trim()?.takeIf { it.isNotEmpty() },
+    override fun getDefaultLoginUsername(organizationId: String?): String? =
+        activeUserId?.let {
+            settingsDiskSource.getDefaultLoginUsername(
+                userId = it,
+                organizationId = organizationId,
             )
         }
+
+    override fun storeDefaultLoginUsername(organizationId: String?, username: String?) {
+        val userId = activeUserId ?: return
+        settingsDiskSource.storeDefaultLoginUsername(
+            userId = userId,
+            organizationId = organizationId,
+            username = username?.trim()?.takeIf { it.isNotEmpty() },
+        )
+    }
 
     override val isUnlockWithBiometricsEnabled: Boolean
         get() = activeUserId

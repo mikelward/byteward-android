@@ -26,6 +26,7 @@ import com.x8bit.bitwarden.ui.platform.feature.settings.autofill.browser.model.B
 import com.x8bit.bitwarden.ui.platform.feature.settings.autofill.browser.util.toBrowserAutoFillSettingsOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -74,7 +75,13 @@ class AutoFillViewModel @Inject constructor(
                     Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
                 ),
                 defaultUriMatchType = settingsRepository.defaultUriMatchType,
-                defaultLoginUsername = settingsRepository.defaultLoginUsername.orEmpty(),
+                defaultLoginUsernames = authRepository
+                    .userStateFlow
+                    .value
+                    ?.activeAccount
+                    ?.organizations
+                    .orEmpty()
+                    .toDefaultLoginUsernames(settingsRepository = settingsRepository),
                 showAutofillActionCard = firstTimeState.showSetupAutofillCard,
                 showBrowserAutofillActionCard = firstTimeState.showSetupBrowserAutofillCard,
                 isAutofillOffBannerEnabled = featureFlagManager
@@ -358,8 +365,24 @@ class AutoFillViewModel @Inject constructor(
     private fun handleDefaultLoginUsernameChange(
         action: AutoFillAction.DefaultLoginUsernameChange,
     ) {
-        settingsRepository.defaultLoginUsername = action.username
-        mutableStateFlow.update { it.copy(defaultLoginUsername = action.username) }
+        settingsRepository.storeDefaultLoginUsername(
+            organizationId = action.organizationId,
+            username = action.username,
+        )
+        mutableStateFlow.update { currentState ->
+            currentState.copy(
+                defaultLoginUsernames = currentState
+                    .defaultLoginUsernames
+                    .map {
+                        if (it.organizationId == action.organizationId) {
+                            it.copy(username = action.username)
+                        } else {
+                            it
+                        }
+                    }
+                    .toImmutableList(),
+            )
+        }
     }
 
     private fun handleAccessibilityEnabledUpdateReceive(
@@ -405,7 +428,7 @@ data class AutoFillState(
     val showInlineAutofillOption: Boolean,
     val showPasskeyManagementRow: Boolean,
     val defaultUriMatchType: UriMatchType,
-    val defaultLoginUsername: String,
+    val defaultLoginUsernames: ImmutableList<DefaultLoginUsername>,
     val showAutofillActionCard: Boolean,
     val showBrowserAutofillActionCard: Boolean,
     val isAutofillOffBannerEnabled: Boolean,
@@ -586,9 +609,11 @@ sealed class AutoFillAction {
     ) : AutoFillAction()
 
     /**
-     * User changed the username to prefill on new logins.
+     * User changed the username to prefill on new logins in the vault of the [organizationId], or
+     * in their own vault when it is `null`.
      */
     data class DefaultLoginUsernameChange(
+        val organizationId: String?,
         val username: String,
     ) : AutoFillAction()
 

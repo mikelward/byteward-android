@@ -71,7 +71,7 @@ class FakeSettingsDiskSource(
     private val storedVaultTimeoutActions = mutableMapOf<String, VaultTimeoutAction?>()
     private val storedVaultTimeoutInMinutes = mutableMapOf<String, Int?>()
     private val storedUriMatchTypes = mutableMapOf<String, UriMatchType?>()
-    private val storedDefaultLoginUsernames = mutableMapOf<String, String?>()
+    private val storedDefaultLoginUsernames = mutableMapOf<Pair<String, String?>, String?>()
     private val storedClearClipboardFrequency = mutableMapOf<String, Int?>()
     private val storedDisableAutoTotpCopy = mutableMapOf<String, Boolean?>()
     private val storedDisableAutofillSavePrompt = mutableMapOf<String, Boolean?>()
@@ -385,11 +385,19 @@ class FakeSettingsDiskSource(
         storedUriMatchTypes[userId] = uriMatchType
     }
 
-    override fun getDefaultLoginUsername(userId: String): String? =
-        storedDefaultLoginUsernames[userId]
+    override fun getDefaultLoginUsername(userId: String, organizationId: String?): String? =
+        storedDefaultLoginUsernames[userId to organizationId]
 
-    override fun storeDefaultLoginUsername(userId: String, username: String?) {
-        storedDefaultLoginUsernames[userId] = username
+    override fun storeDefaultLoginUsername(
+        userId: String,
+        organizationId: String?,
+        username: String?,
+    ) {
+        storedDefaultLoginUsernames[userId to organizationId] = username
+    }
+
+    override fun clearDefaultLoginUsernames(userId: String) {
+        storedDefaultLoginUsernames.keys.removeAll { it.first == userId }
     }
 
     override fun getAutoCopyTotpDisabled(userId: String): Boolean? =

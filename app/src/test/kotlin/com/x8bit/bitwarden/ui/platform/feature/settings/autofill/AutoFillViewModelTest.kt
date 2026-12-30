@@ -6,7 +6,10 @@ import app.cash.turbine.test
 import com.bitwarden.core.data.manager.model.FlagKey
 import com.bitwarden.core.util.isBuildVersionAtLeast
 import com.bitwarden.ui.platform.base.BaseViewModelTest
+import com.bitwarden.ui.platform.resource.BitwardenString
+import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
+import com.x8bit.bitwarden.data.auth.repository.model.createMockOrganization
 import com.x8bit.bitwarden.data.autofill.manager.AutofillPromptManager
 import com.x8bit.bitwarden.data.autofill.manager.FillAssistManager
 import com.x8bit.bitwarden.data.autofill.manager.browser.BrowserThirdPartyAutofillEnabledManager
@@ -43,6 +46,9 @@ class AutoFillViewModelTest : BaseViewModelTest() {
 
     private val authRepository: AuthRepository = mockk {
         every { userStateFlow.value?.activeUserId } returns "activeUserId"
+        every { userStateFlow.value?.activeAccount?.organizations } returns listOf(
+            createMockOrganization(number = 1, name = "Family"),
+        )
     }
 
     private val mutableFirstTimeStateFlow = MutableStateFlow(FirstTimeState())
@@ -102,8 +108,9 @@ class AutoFillViewModelTest : BaseViewModelTest() {
         every { isFillAssistEnabledFlow } returns mutableIsFillAssistEnabledFlow
         every { defaultUriMatchType } returns UriMatchType.DOMAIN
         every { defaultUriMatchType = any() } just runs
-        every { defaultLoginUsername } returns null
-        every { defaultLoginUsername = any() } just runs
+        every { getDefaultLoginUsername(organizationId = null) } returns "me@example.com"
+        every { getDefaultLoginUsername(organizationId = "mockId-1") } returns null
+        every { storeDefaultLoginUsername(organizationId = any(), username = any()) } just runs
         every { isAccessibilityEnabledStateFlow } returns mutableIsAccessibilityEnabledStateFlow
         every { isAutofillEnabledStateFlow } returns mutableIsAutofillEnabledStateFlow
         every { disableAutofill() } just runs
@@ -347,16 +354,32 @@ class AutoFillViewModelTest : BaseViewModelTest() {
         }
     }
 
-    @Suppress("MaxLineLength")
     @Test
-    fun `on DefaultLoginUsernameChange should update the state and save the new value to settings`() {
+    fun `on DefaultLoginUsernameChange should update and save only that vault's username`() {
         val viewModel = createViewModel()
-        viewModel.trySendAction(AutoFillAction.DefaultLoginUsernameChange("me@example.com"))
+
+        viewModel.trySendAction(
+            AutoFillAction.DefaultLoginUsernameChange(
+                organizationId = "mockId-1",
+                username = "family@example.com",
+            ),
+        )
+
         assertEquals(
-            DEFAULT_STATE.copy(defaultLoginUsername = "me@example.com"),
+            DEFAULT_STATE.copy(
+                defaultLoginUsernames = persistentListOf(
+                    DEFAULT_STATE.defaultLoginUsernames[0],
+                    DEFAULT_STATE.defaultLoginUsernames[1].copy(username = "family@example.com"),
+                ),
+            ),
             viewModel.stateFlow.value,
         )
-        verify { settingsRepository.defaultLoginUsername = "me@example.com" }
+        verify {
+            settingsRepository.storeDefaultLoginUsername(
+                organizationId = "mockId-1",
+                username = "family@example.com",
+            )
+        }
     }
 
     @Suppress("MaxLineLength")
@@ -695,7 +718,18 @@ private val DEFAULT_STATE: AutoFillState = AutoFillState(
     showInlineAutofillOption = false,
     showPasskeyManagementRow = true,
     defaultUriMatchType = UriMatchType.DOMAIN,
-    defaultLoginUsername = "",
+    defaultLoginUsernames = persistentListOf(
+        DefaultLoginUsername(
+            organizationId = null,
+            vaultName = BitwardenString.my_vault.asText(),
+            username = "me@example.com",
+        ),
+        DefaultLoginUsername(
+            organizationId = "mockId-1",
+            vaultName = "Family".asText(),
+            username = "",
+        ),
+    ),
     showAutofillActionCard = false,
     showBrowserAutofillActionCard = false,
     isAutofillOffBannerEnabled = false,

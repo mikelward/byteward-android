@@ -12,8 +12,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -3660,7 +3662,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `clicking a Ownership option should send SelectOwnerForItem action`() {
-        updateStateWithOwners()
+        updateStateWithOwners(availableOwners = MANY_OWNERS)
 
         // Opens the menu
         composeTestRule
@@ -3679,7 +3681,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
     @Test
     fun `clicking a Ownership option should clear focus from the focused text field`() {
         mutableStateFlow.value = DEFAULT_STATE_CARD
-        updateStateWithOwners()
+        updateStateWithOwners(availableOwners = MANY_OWNERS)
         composeTestRule.waitForIdle()
         mutableEventFlow.tryEmit(VaultAddEditEvent.FocusCardHolderName)
         composeTestRule.waitForIdle()
@@ -3698,6 +3700,26 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
             .onNodeWithTag("CardholderNameEntry")
             .performScrollTo()
             .assertIsNotFocused()
+    }
+
+    @Test
+    fun `a few vaults should be shown as radio buttons`() {
+        updateStateWithOwners(selectedOwnerId = "mockOwnerId-1")
+
+        composeTestRule
+            .onNodeWithContentDescription(label = "mockOwnerName-1. Vault")
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithTextAfterScroll(text = "mockOwnerName-1")
+            .assertIsSelected()
+        composeTestRule
+            .onNodeWithTextAfterScroll(text = "My vault")
+            .assertIsNotSelected()
+            .performClick()
+
+        verify {
+            viewModel.trySendAction(VaultAddEditAction.Common.OwnershipChange(ownerId = null))
+        }
     }
 
     @Test
@@ -3771,7 +3793,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `the Ownership control should display the text provided by the state`() {
-        updateStateWithOwners()
+        updateStateWithOwners(availableOwners = MANY_OWNERS)
         composeTestRule
             .onNodeWithContentDescriptionAfterScroll(
                 label = "My vault. Vault",
@@ -4231,7 +4253,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
     @Suppress("MaxLineLength")
     @Test
     fun `in ItemType_SecureNotes the Ownership control should display the text provided by the state`() {
-        updateStateWithOwners()
+        updateStateWithOwners(availableOwners = MANY_OWNERS)
 
         composeTestRule
             .onNodeWithContentDescriptionAfterScroll(
@@ -6108,6 +6130,14 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
                 collections = DEFAULT_COLLECTIONS,
             ),
         )
+
+        private val MANY_OWNERS = DEFAULT_OWNERS
+            .plus(
+                listOf("mockOwnerId-3", "mockOwnerId-4").map {
+                    VaultAddEditState.Owner(id = it, name = it.asText(), collections = emptyList())
+                },
+            )
+            .toImmutableList()
 
         private val DEFAULT_FOLDERS = listOf(
             VaultAddEditState.Folder(
