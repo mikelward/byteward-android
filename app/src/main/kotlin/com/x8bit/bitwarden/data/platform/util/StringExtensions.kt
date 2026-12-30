@@ -8,7 +8,7 @@ import java.net.URISyntaxException
 /**
  * The protocol for and Android app URI.
  */
-private const val ANDROID_APP_PROTOCOL: String = "androidapp://"
+internal const val ANDROID_APP_PROTOCOL: String = "androidapp://"
 
 /**
  * Regex to match an IP address (IPv4) with an optional port within the valid range (0-65535).

@@ -16,7 +16,7 @@ The server does see your email address, your phone's model, an ID for this insta
 
 Byteward keeps an encrypted copy of your vault so that it works offline. Logging out deletes it. Android's backups don't include it.
 
-- **Autofill and accessibility:** if you turn these on, Byteward looks at the app or website on your screen to find login fields and match them to your logins. This happens on your phone. Byteward doesn't keep or send what it sees, unless you choose to save a login.
+- **Autofill and accessibility:** if you turn these on, Byteward looks at the app or website on your screen to find login fields and match them to your logins. To offer a website's login in that website's app, Byteward asks Android which websites the app belongs to. This happens on your phone. Byteward doesn't keep or send what it sees, unless you choose to save a login.
 - **Fingerprint or face unlock:** Android checks it. Byteward never gets your fingerprint or face.
 - **Camera:** used only when you scan a code or a card. The pictures aren't kept or sent.
 

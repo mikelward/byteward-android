@@ -11,6 +11,7 @@ import com.x8bit.bitwarden.data.platform.util.hasPort
 import com.x8bit.bitwarden.data.platform.util.isAndroidApp
 import com.x8bit.bitwarden.data.platform.util.isIpAddress
 import com.x8bit.bitwarden.data.platform.util.parseDomainOrNull
+import com.x8bit.bitwarden.data.platform.util.toAndroidAppPackageNameOrNull
 import com.x8bit.bitwarden.data.platform.util.toUriOrNull
 import io.mockk.every
 import io.mockk.mockk
@@ -31,6 +32,16 @@ class StringExtensionsTest {
     @AfterEach
     fun teardown() {
         unmockkStatic(URI::parseDomainOrNull)
+    }
+
+    @Test
+    fun `toAndroidAppPackageNameOrNull should return the package name only for app URIs`() {
+        assertEquals(
+            "com.example.shop",
+            "androidapp://com.example.shop".toAndroidAppPackageNameOrNull(),
+        )
+        assertNull("https://example.com".toAndroidAppPackageNameOrNull())
+        assertNull("androidapp://".toAndroidAppPackageNameOrNull())
     }
 
     @Test
