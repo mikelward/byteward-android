@@ -20,6 +20,7 @@ data class PasswordHandlers(
     val onPasswordMinNumbersCounterChange: (Int) -> Unit,
     val onPasswordMinSpecialCharactersChange: (Int) -> Unit,
     val onPasswordToggleAvoidAmbiguousCharsChange: (Boolean) -> Unit,
+    val onPasswordStartCharacterChange: (Char?) -> Unit,
     val onGeneratorActionCardClicked: () -> Unit,
     val onGeneratorActionCardDismissed: () -> Unit,
 ) {
@@ -87,6 +88,13 @@ data class PasswordHandlers(
                 viewModel.trySendAction(
                     GeneratorAction.MainType.Password.ToggleAvoidAmbiguousCharactersChange(
                         avoidAmbiguousChars = shouldAvoidAmbiguousChars,
+                    ),
+                )
+            },
+            onPasswordStartCharacterChange = { startCharacter ->
+                viewModel.trySendAction(
+                    GeneratorAction.MainType.Password.StartCharacterChange(
+                        startCharacter = startCharacter,
                     ),
                 )
             },

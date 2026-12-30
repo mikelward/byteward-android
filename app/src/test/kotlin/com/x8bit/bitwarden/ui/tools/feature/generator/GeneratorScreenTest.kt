@@ -727,6 +727,106 @@ class GeneratorScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `in Password state, choosing a start character should send StartCharacterChange`() {
+        updateState(
+            DEFAULT_STATE.copy(
+                selectedType = GeneratorState.MainType.Password(startCharacter = '#'),
+            ),
+        )
+
+        composeTestRule
+            .onNodeWithContentDescription("#. Start with")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onAllNodesWithText("/")
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .performScrollTo()
+            .performClick()
+
+        verify {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.StartCharacterChange(startCharacter = '/'),
+            )
+        }
+    }
+
+    @Test
+    fun `in Password state, choosing no start character should send StartCharacterChange`() {
+        updateState(
+            DEFAULT_STATE.copy(
+                selectedType = GeneratorState.MainType.Password(startCharacter = '#'),
+            ),
+        )
+
+        composeTestRule
+            .onNodeWithContentDescription("#. Start with")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onAllNodesWithText("None")
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .performScrollTo()
+            .performClick()
+
+        verify {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Password.StartCharacterChange(startCharacter = null),
+            )
+        }
+    }
+
+    @Test
+    fun `in Passphrase state, choosing a start character should send StartCharacterChange`() {
+        updateState(
+            DEFAULT_STATE.copy(
+                selectedType = GeneratorState.MainType.Passphrase(startCharacter = '#'),
+            ),
+        )
+
+        composeTestRule
+            .onNodeWithContentDescription("#. Start with")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onAllNodesWithText("/")
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .performScrollTo()
+            .performClick()
+
+        verify {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Passphrase.StartCharacterChange(startCharacter = '/'),
+            )
+        }
+    }
+
+    @Test
+    fun `in Passphrase state, choosing no start character should send StartCharacterChange`() {
+        updateState(
+            DEFAULT_STATE.copy(
+                selectedType = GeneratorState.MainType.Passphrase(startCharacter = '#'),
+            ),
+        )
+
+        composeTestRule
+            .onNodeWithContentDescription("#. Start with")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onAllNodesWithText("None")
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .performScrollTo()
+            .performClick()
+
+        verify {
+            viewModel.trySendAction(
+                GeneratorAction.MainType.Passphrase.StartCharacterChange(startCharacter = null),
+            )
+        }
+    }
+
+    @Test
     fun `in Password state, disabled elements should not send events`() {
         updateState(
             DEFAULT_STATE.copy(

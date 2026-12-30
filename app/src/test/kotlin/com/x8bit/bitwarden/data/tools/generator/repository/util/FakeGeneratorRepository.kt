@@ -43,6 +43,12 @@ class FakeGeneratorRepository : GeneratorRepository {
 
     private var passphraseGeneratorRequest: PassphraseGeneratorRequest? = null
 
+    /**
+     * Byteward: The start character of the last password or passphrase that was generated.
+     */
+    var startCharacter: Char? = null
+        private set
+
     private val mutablePasswordHistoryStateFlow =
         MutableStateFlow<LocalDataState<List<PasswordHistoryView>>>(LocalDataState.Loading)
 
@@ -83,14 +89,18 @@ class FakeGeneratorRepository : GeneratorRepository {
     override suspend fun generatePassword(
         passwordGeneratorRequest: PasswordGeneratorRequest,
         shouldSave: Boolean,
+        startCharacter: Char?,
     ): GeneratedPasswordResult {
+        this.startCharacter = startCharacter
         this.passwordGeneratorRequest = passwordGeneratorRequest
         return generatePasswordResult
     }
 
     override suspend fun generatePassphrase(
         passphraseGeneratorRequest: PassphraseGeneratorRequest,
+        startCharacter: Char?,
     ): GeneratedPassphraseResult {
+        this.startCharacter = startCharacter
         this.passphraseGeneratorRequest = passphraseGeneratorRequest
         return generatePassphraseResult
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Byteward: the "Start with" setting in the password generator. -->
+<resources>
+    <string name="start_with">Start with</string>
+    <string name="helps_hide_passwords_in_bug_reports">Helps hide passwords in bug reports</string>
+</resources>

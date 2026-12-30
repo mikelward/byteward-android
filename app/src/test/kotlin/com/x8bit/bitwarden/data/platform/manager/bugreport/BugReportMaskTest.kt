@@ -141,6 +141,16 @@ class BugReportMaskTest {
     }
 
     @Test
+    fun `maskSecrets should mask generated passwords and passphrases with a start character`() {
+        "/!\$_&+-#*".forEach { start ->
+            assertMasked(input = "saw ${start}x7QkT9zLwp2aBc here", expected = "saw ••• here")
+            assertMasked(input = "saw '${start}correct-horse-battery'", expected = "saw '•••'")
+        }
+        assertMasked(input = "saw /Correct_Horse4_Battery.", expected = "saw •••")
+        assertMasked(input = "saw _x7Qk@9zLwp2aBc", expected = "saw •••")
+    }
+
+    @Test
     fun `maskSecrets should mask secrets in plain text`() {
         assertMasked(input = "Password: hunter2", expected = "Password: •••")
         assertMasked(
@@ -173,6 +183,8 @@ class BugReportMaskTest {
             "started by AutofillProcessorImpl\$fill\$1",
             "com.example.Foo\$Bar, version 2026.11.0+4890, image/*, *.example.com, View#draw",
             "bob+shop@example.com https://example.com/a?b=c&state=d#e /data/user/0/files/log.txt",
+            "opened /data/user/0/files/log1.txt in /accounts/revision-date from /vault-export",
+            "field _binding, --verbose --no-daemon-mode, -> done -- ok",
             "--> GET https://vault.example.com/api/accounts/revision-date",
         )
             .forEach { assertEquals(it, maskSecrets(it)) }
