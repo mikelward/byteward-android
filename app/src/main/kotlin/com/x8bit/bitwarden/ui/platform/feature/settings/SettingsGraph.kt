@@ -52,6 +52,12 @@ sealed class SettingsGraph : NavKey {
     data object ImportItemsRoute : SettingsGraph()
 
     /**
+     * Byteward: The type-safe route for the duplicate logins screen.
+     */
+    @Serializable
+    data object DuplicateLoginsRoute : SettingsGraph()
+
+    /**
      * The type-safe route for the appearance screen.
      */
     @Serializable

@@ -39,6 +39,8 @@ import com.x8bit.bitwarden.ui.platform.feature.settings.other.navigateToOther
 import com.x8bit.bitwarden.ui.platform.feature.settings.other.navigateToPreAuthOther
 import com.x8bit.bitwarden.ui.platform.feature.settings.other.otherDestination
 import com.x8bit.bitwarden.ui.platform.feature.settings.other.preAuthOtherDestination
+import com.x8bit.bitwarden.ui.platform.feature.settings.vault.duplicatelogins.duplicateLoginsDestination
+import com.x8bit.bitwarden.ui.platform.feature.settings.vault.duplicatelogins.navigateToDuplicateLogins
 import com.x8bit.bitwarden.ui.platform.feature.settings.vault.navigateToVaultSettings
 import com.x8bit.bitwarden.ui.platform.feature.settings.vault.vaultSettingsDestination
 import com.x8bit.bitwarden.ui.vault.feature.importitems.importItemsDestination
@@ -110,7 +112,9 @@ fun EntryProviderScope<SettingsGraph>.settingsDestinations(
         onNavigateToFolders = onNavigateToFolders,
         onNavigateToImportLogins = onNavigateToImportLogins,
         onNavigateToImportItems = { navigationController.navigateToImportItemsScreen() },
+        onNavigateToDuplicateLogins = { navigationController.navigateToDuplicateLogins() },
     )
+    duplicateLoginsDestination(onNavigateBack = { navigationController.navigateBack() })
     importItemsDestination(
         onNavigateBack = { navigationController.navigateBack() },
         onNavigateToImportLogins = onNavigateToImportLogins,

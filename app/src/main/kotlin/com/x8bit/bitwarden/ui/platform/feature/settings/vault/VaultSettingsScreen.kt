@@ -41,6 +41,7 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.R
 
 /**
  * Displays the vault settings screen.
@@ -53,6 +54,7 @@ fun VaultSettingsScreen(
     onNavigateToFolders: () -> Unit,
     onNavigateToImportLogins: () -> Unit,
     onNavigateToImportItems: () -> Unit,
+    onNavigateToDuplicateLogins: () -> Unit,
     viewModel: VaultSettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -63,6 +65,7 @@ fun VaultSettingsScreen(
             VaultSettingsEvent.NavigateBack -> onNavigateBack()
             VaultSettingsEvent.NavigateToExportVault -> onNavigateToExportVault()
             VaultSettingsEvent.NavigateToFolders -> onNavigateToFolders()
+            VaultSettingsEvent.NavigateToDuplicateLogins -> onNavigateToDuplicateLogins()
             is VaultSettingsEvent.NavigateToImportVault -> onNavigateToImportLogins()
             is VaultSettingsEvent.NavigateToImportItems -> onNavigateToImportItems()
             is VaultSettingsEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.data)
@@ -127,6 +130,17 @@ fun VaultSettingsScreen(
                 cardStyle = CardStyle.Top(),
                 modifier = Modifier
                     .testTag("FoldersLabel")
+                    .standardHorizontalMargin()
+                    .fillMaxWidth(),
+            )
+
+            BitwardenTextRow(
+                text = stringResource(id = R.string.duplicate_logins),
+                onClick = { viewModel.trySendAction(VaultSettingsAction.DuplicateLoginsClick) },
+                withDivider = false,
+                cardStyle = CardStyle.Middle(),
+                modifier = Modifier
+                    .testTag("DuplicateLoginsLabel")
                     .standardHorizontalMargin()
                     .fillMaxWidth(),
             )

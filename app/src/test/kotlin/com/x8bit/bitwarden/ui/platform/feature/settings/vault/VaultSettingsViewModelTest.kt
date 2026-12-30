@@ -59,6 +59,15 @@ class VaultSettingsViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `DuplicateLoginsClick should emit NavigateToDuplicateLogins`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(VaultSettingsAction.DuplicateLoginsClick)
+            assertEquals(VaultSettingsEvent.NavigateToDuplicateLogins, awaitItem())
+        }
+    }
+
+    @Test
     fun `ExportVaultClick should emit NavigateToExportVault`() = runTest {
         val viewModel = createViewModel()
         viewModel.eventFlow.test {
