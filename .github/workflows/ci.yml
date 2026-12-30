@@ -25,7 +25,7 @@ on:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
-# Only `publish` writes to the repository, to create the prerelease.
+# Only `publish` writes to the repository, to create and delete prereleases.
 # `packages: read` is for the Bitwarden
 # SDK, which Gradle downloads from GitHub Packages with the workflow token.
 permissions:
@@ -72,6 +72,7 @@ jobs:
       - name: Test the release scripts
         run: |
           python3 scripts/byteward/release_notes_test.py
+          python3 scripts/byteward/delete_old_debug_releases_test.py
           python3 scripts/publish_github_release_test.py
 
       # Upstream's composite setup: JDK, Gradle, Ruby and the Android NDK.
@@ -99,7 +100,8 @@ jobs:
           path: app/build/outputs/apk/standard/debug/*.apk
           if-no-files-found: error
 
-  # Holds `contents: write`, so it runs nothing but the GitHub CLI on the APK.
+  # Holds `contents: write`, so it runs nothing but the GitHub CLI and this
+  # repository's script.
   publish:
     name: Publish debug APK
     needs: build
@@ -107,8 +109,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write  # create the prerelease
+      contents: write  # create the prerelease and delete old ones
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v6
         with:
           name: byteward-android-debug
@@ -142,6 +148,11 @@ jobs:
             --title "Byteward for Android debug $VERSION_CODE" \
             --notes-file notes.md \
             --prerelease
+
+      - name: Delete old debug prereleases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/byteward/delete-old-debug-releases.sh
 
   # The check the ruleset requires from this workflow. Always runs, always
   # reports: green only when the build succeeded, or when it was skipped and
