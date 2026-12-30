@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.bitwarden.core.data.repository.error.MissingPropertyException
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
 import com.bitwarden.data.repository.model.Environment
 import com.bitwarden.data.repository.util.baseWebVaultUrlOrDefault
@@ -14,6 +15,7 @@ import com.bitwarden.ui.platform.base.BaseViewModelTest
 import com.bitwarden.ui.platform.manager.intent.model.AuthTabData
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.LoginResult
 import com.x8bit.bitwarden.data.auth.repository.model.ResendEmailResult
@@ -50,7 +52,7 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
         every { duoTokenResultFlow } returns mutableDuoTokenResultFlow
         every { yubiKeyResultFlow } returns mutableYubiKeyResultFlow
         every { webAuthResultFlow } returns mutableWebAuthResultFlow
-        coEvery { resendNewDeviceOtp() } returns ResendEmailResult.Success
+        coEvery { resendNewDeviceOtp(any(), any()) } returns ResendEmailResult.Success
         coEvery {
             login(
                 email = any(),
@@ -91,13 +93,79 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
             authMethod = TwoFactorAuthMethod.EMAIL,
             isNewDeviceVerification = false,
         )
-        coEvery { authRepository.resendVerificationCodeEmail() } returns ResendEmailResult.Success
+        coEvery {
+            authRepository.resendVerificationCodeEmail(any(), any())
+        } returns ResendEmailResult.Success
 
         createViewModel(state = initialState)
 
         coVerify(exactly = 1) {
-            authRepository.resendVerificationCodeEmail()
+            authRepository.resendVerificationCodeEmail(any(), any())
         }
+    }
+
+    @Test
+    fun `init should not send another code when the screen is restored after the app closed`() {
+        every { authRepository.twoFactorResponse } returns null
+
+        createViewModel(state = DEFAULT_STATE.copy(authMethod = TwoFactorAuthMethod.EMAIL))
+
+        coVerify(exactly = 0) {
+            authRepository.resendVerificationCodeEmail(any(), any())
+        }
+    }
+
+    @Test
+    fun `ContinueButtonClick should say to log in again when the login can not be continued`() {
+        val error = MissingPropertyException("Identity Token Auth Model")
+        coEvery {
+            authRepository.login(
+                email = any(),
+                password = any(),
+                twoFactorData = any(),
+                orgIdentifier = any(),
+            )
+        } returns LoginResult.Error(error = error)
+        val viewModel = createViewModel()
+
+        viewModel.trySendAction(TwoFactorLoginAction.ContinueButtonClick)
+
+        assertEquals(
+            DEFAULT_STATE.copy(
+                dialogState = TwoFactorLoginState.DialogState.Error(
+                    title = BitwardenString.an_error_has_occurred.asText(),
+                    message = R.string.this_login_has_ended.asText(),
+                    error = error,
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `ResendEmailClick should say to log in again when the login can not be continued`() {
+        val error = MissingPropertyException("Identity Token Auth Model")
+        coEvery {
+            authRepository.resendNewDeviceOtp(any(), any())
+        } returns ResendEmailResult.Error(message = null, error = error)
+        val initialState = DEFAULT_STATE.copy(
+            authMethod = TwoFactorAuthMethod.EMAIL,
+            isNewDeviceVerification = true,
+        )
+        val viewModel = createViewModel(state = initialState)
+
+        viewModel.trySendAction(TwoFactorLoginAction.ResendEmailClick)
+
+        assertEquals(
+            initialState.copy(
+                dialogState = TwoFactorLoginState.DialogState.Error(
+                    title = BitwardenString.an_error_has_occurred.asText(),
+                    message = R.string.this_login_has_ended.asText(),
+                    error = error,
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
     }
 
     @Test
@@ -106,12 +174,14 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
             authMethod = TwoFactorAuthMethod.EMAIL,
             isNewDeviceVerification = true,
         )
-        coEvery { authRepository.resendVerificationCodeEmail() } returns ResendEmailResult.Success
+        coEvery {
+            authRepository.resendVerificationCodeEmail(any(), any())
+        } returns ResendEmailResult.Success
 
         createViewModel(state = initialState)
 
         coVerify(exactly = 0) {
-            authRepository.resendVerificationCodeEmail()
+            authRepository.resendVerificationCodeEmail(any(), any())
         }
     }
 
@@ -122,12 +192,14 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
             authMethod = TwoFactorAuthMethod.AUTHENTICATOR_APP,
             isNewDeviceVerification = false,
         )
-        coEvery { authRepository.resendVerificationCodeEmail() } returns ResendEmailResult.Success
+        coEvery {
+            authRepository.resendVerificationCodeEmail(any(), any())
+        } returns ResendEmailResult.Success
 
         createViewModel(state = initialState)
 
         coVerify(exactly = 0) {
-            authRepository.resendVerificationCodeEmail()
+            authRepository.resendVerificationCodeEmail(any(), any())
         }
     }
 
@@ -140,7 +212,7 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
         )
         createViewModel(state = initialState)
 
-        coVerify(exactly = 0) { authRepository.resendVerificationCodeEmail() }
+        coVerify(exactly = 0) { authRepository.resendVerificationCodeEmail(any(), any()) }
     }
 
     @Test
@@ -857,7 +929,9 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
     @Suppress("MaxLineLength")
     fun `sendVerificationCodeEmail with isUserInitiated false should not show loading and snackbar on success`() =
         runTest {
-            coEvery { authRepository.resendVerificationCodeEmail() } returns ResendEmailResult.Success
+            coEvery {
+            authRepository.resendVerificationCodeEmail(any(), any())
+        } returns ResendEmailResult.Success
             val viewModel = createViewModel()
             // Simulate initial email send (not user initiated)
             viewModel.trySendAction(
@@ -877,7 +951,7 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
     @Test
     fun `ResendEmailClick returns success should emit ShowSnackbar`() = runTest {
         coEvery {
-            authRepository.resendVerificationCodeEmail()
+            authRepository.resendVerificationCodeEmail(any(), any())
         } returns ResendEmailResult.Success
 
         val viewModel = createViewModel()
@@ -912,7 +986,7 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
     fun `ResendEmailClick returns error should update dialogState`() = runTest {
         val error = Throwable("Fail!")
         coEvery {
-            authRepository.resendVerificationCodeEmail()
+            authRepository.resendVerificationCodeEmail(any(), any())
         } returns ResendEmailResult.Error(message = null, error = error)
 
         val viewModel = createViewModel()
@@ -1159,10 +1233,10 @@ class TwoFactorLoginViewModelTest : BaseViewModelTest() {
                 awaitItem()
 
                 coVerify(exactly = 1) {
-                    authRepository.resendNewDeviceOtp()
+                    authRepository.resendNewDeviceOtp(DEFAULT_EMAIL_ADDRESS, DEFAULT_PASSWORD)
                 }
                 coVerify(exactly = 0) {
-                    authRepository.resendVerificationCodeEmail()
+                    authRepository.resendVerificationCodeEmail(any(), any())
                 }
             }
         }

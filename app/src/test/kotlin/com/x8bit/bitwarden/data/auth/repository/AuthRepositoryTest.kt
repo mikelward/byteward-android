@@ -54,6 +54,7 @@ import com.bitwarden.network.model.RefreshTokenResponseJson
 import com.bitwarden.network.model.RegisterFinishRequestJson
 import com.bitwarden.network.model.RegisterResponseJson
 import com.bitwarden.network.model.ResendEmailRequestJson
+import com.bitwarden.network.model.ResendNewDeviceOtpRequestJson
 import com.bitwarden.network.model.ResetPasswordRequestJson
 import com.bitwarden.network.model.SendVerificationEmailRequestJson
 import com.bitwarden.network.model.SendVerificationEmailResponseJson
@@ -63,6 +64,7 @@ import com.bitwarden.network.model.TwoFactorAuthMethod
 import com.bitwarden.network.model.TwoFactorDataModel
 import com.bitwarden.network.model.UserDecryptionOptionsJson
 import com.bitwarden.network.model.VerificationCodeResponseJson
+import com.bitwarden.network.model.VerificationOtpResponseJson
 import com.bitwarden.network.model.VerifiedOrganizationDomainSsoDetailsResponse
 import com.bitwarden.network.model.VerifyEmailTokenRequestJson
 import com.bitwarden.network.model.VerifyEmailTokenResponseJson
@@ -3153,10 +3155,10 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `login two factor returns error if no cached auth data`() = runTest {
+    fun `login two factor returns error if no cached auth data or password`() = runTest {
         val result = repository.login(
             email = EMAIL,
-            password = PASSWORD,
+            password = null,
             twoFactorData = TWO_FACTOR_DATA,
             orgIdentifier = null,
         )
@@ -6624,7 +6626,10 @@ class AuthRepositoryTest {
                 ),
             )
         } returns VerificationCodeResponseJson.Success.asSuccess()
-        val resendEmailResult = repository.resendVerificationCodeEmail()
+        val resendEmailResult = repository.resendVerificationCodeEmail(
+            email = EMAIL,
+            password = PASSWORD,
+        )
         assertEquals(ResendEmailResult.Success, resendEmailResult)
         coVerify {
             accountsService.resendVerificationCodeEmail(
@@ -6690,7 +6695,10 @@ class AuthRepositoryTest {
             } returns VerificationCodeResponseJson
                 .Invalid(message = message, validationErrors = null)
                 .asSuccess()
-            val resendEmailResult = repository.resendVerificationCodeEmail()
+            val resendEmailResult = repository.resendVerificationCodeEmail(
+                email = EMAIL,
+                password = PASSWORD,
+            )
             assertEquals(
                 ResendEmailResult.Error(message = message, error = null),
                 resendEmailResult,
@@ -6707,16 +6715,95 @@ class AuthRepositoryTest {
         }
 
     @Test
-    fun `resendVerificationCodeEmail returns error if no request data cached`() = runTest {
-        val result = repository.resendVerificationCodeEmail()
+    fun `resendVerificationCodeEmail returns error if no request data or password`() = runTest {
+        val result = repository.resendVerificationCodeEmail(
+            email = EMAIL,
+            password = null,
+        )
+        val error = MissingPropertyException("Identity Token Auth Model")
+        assertEquals(ResendEmailResult.Error(message = error.message, error = error), result)
+    }
+
+    @Test
+    fun `resendVerificationCodeEmail uses the password if no request data cached`() = runTest {
+        coEvery { authSdkSource.preLogin(email = EMAIL) } returns PRE_LOGIN_SDK_SUCCESS.asSuccess()
+        coEvery {
+            accountsService.resendVerificationCodeEmail(
+                body = ResendEmailRequestJson(
+                    email = EMAIL,
+                    passwordHash = PASSWORD_HASH,
+                    ssoToken = null,
+                ),
+            )
+        } returns VerificationCodeResponseJson.Success.asSuccess()
+
+        val result = repository.resendVerificationCodeEmail(email = EMAIL, password = PASSWORD)
+
+        assertEquals(ResendEmailResult.Success, result)
+    }
+
+    @Test
+    fun `resendNewDeviceOtp returns error if no request data or password`() = runTest {
+        val result = repository.resendNewDeviceOtp(email = EMAIL, password = null)
+
         assertEquals(
             ResendEmailResult.Error(
                 message = null,
-                error = MissingPropertyException("Resend Email Request"),
+                error = MissingPropertyException("Identity Token Auth Model"),
             ),
             result,
         )
     }
+
+    @Test
+    fun `new device login can be continued with the password if no request data cached`() =
+        runTest {
+            coEvery {
+                authSdkSource.preLogin(email = EMAIL)
+            } returns PRE_LOGIN_SDK_SUCCESS.asSuccess()
+            coEvery {
+                accountsService.resendNewDeviceOtp(
+                    body = ResendNewDeviceOtpRequestJson(
+                        email = EMAIL,
+                        passwordHash = PASSWORD_HASH,
+                    ),
+                )
+            } returns VerificationOtpResponseJson.Success.asSuccess()
+            coEvery {
+                identityService.getToken(
+                    email = EMAIL,
+                    authModel = IdentityTokenAuthModel.MasterPassword(
+                        username = EMAIL,
+                        password = PASSWORD_HASH,
+                    ),
+                    uniqueAppId = UNIQUE_APP_ID,
+                    deeplinkScheme = DEEPLINK_SCHEME,
+                    newDeviceOtp = "123456",
+                )
+            } returns GetTokenResponseJson
+                .Invalid(
+                    errorModel = GetTokenResponseJson.Invalid.ErrorModel(
+                        errorMessage = "Invalid code",
+                    ),
+                )
+                .asSuccess()
+
+            assertEquals(
+                ResendEmailResult.Success,
+                repository.resendNewDeviceOtp(email = EMAIL, password = PASSWORD),
+            )
+            // The code reaches the server, which is what answers here.
+            assertEquals(
+                LoginResult.Error(errorMessage = "Invalid code", error = null),
+                repository.login(
+                    email = EMAIL,
+                    password = PASSWORD,
+                    newDeviceOtp = "123456",
+                    orgIdentifier = null,
+                ),
+            )
+            coVerify(exactly = 1) { authSdkSource.preLogin(email = EMAIL) }
+        }
 
     @Test
     fun `switchAccount when there is no saved UserState should do nothing`() {

@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.bitwarden.core.data.repository.error.MissingPropertyException
 import com.bitwarden.data.repository.util.baseWebVaultUrlOrDefault
 import com.bitwarden.network.model.TwoFactorAuthMethod
 import com.bitwarden.network.model.TwoFactorDataModel
@@ -19,6 +20,7 @@ import com.bitwarden.ui.platform.manager.intent.model.AuthTabData
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.R
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.LoginResult
 import com.x8bit.bitwarden.data.auth.repository.model.ResendEmailResult
@@ -48,6 +50,13 @@ import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 
 private const val KEY_STATE = "state"
+
+/**
+ * What to tell the user when the app was closed since the login started, and the login can't be
+ * continued.
+ */
+private fun Throwable?.loginLostMessageOrNull(): Text? =
+    R.string.this_login_has_ended.asText().takeIf { this is MissingPropertyException }
 
 /**
  * Manages application state for the Two-Factor Login screen.
@@ -126,7 +135,12 @@ class TwoFactorLoginViewModel @AssistedInject constructor(
 
         viewModelScope.launch {
             // If the auth method is email and it is not to verify the device, call resendEmail.
-            if (state.authMethod == TwoFactorAuthMethod.EMAIL && !state.isNewDeviceVerification) {
+            // There is no response when Android closed the app and this screen was restored. The
+            // user may be back with the code already sent, which a new one would replace.
+            if (state.authMethod == TwoFactorAuthMethod.EMAIL &&
+                !state.isNewDeviceVerification &&
+                authRepository.twoFactorResponse != null
+            ) {
                 sendAction(TwoFactorLoginAction.Internal.SendVerificationCodeEmail)
             }
         }
@@ -302,7 +316,8 @@ class TwoFactorLoginViewModel @AssistedInject constructor(
                     it.copy(
                         dialogState = TwoFactorLoginState.DialogState.Error(
                             title = BitwardenString.an_error_has_occurred.asText(),
-                            message = loginResult.errorMessage?.asText()
+                            message = loginResult.error.loginLostMessageOrNull()
+                                ?: loginResult.errorMessage?.asText()
                                 ?: BitwardenString.invalid_verification_code.asText(),
                             error = loginResult.error,
                         ),
@@ -438,7 +453,8 @@ class TwoFactorLoginViewModel @AssistedInject constructor(
                     it.copy(
                         dialogState = TwoFactorLoginState.DialogState.Error(
                             title = BitwardenString.an_error_has_occurred.asText(),
-                            message = result.message?.asText()
+                            message = result.error.loginLostMessageOrNull()
+                                ?: result.message?.asText()
                                 ?: BitwardenString.verification_email_not_sent.asText(),
                             error = result.error,
                         ),
@@ -505,9 +521,15 @@ class TwoFactorLoginViewModel @AssistedInject constructor(
         // Resend the email notification.
         viewModelScope.launch {
             val result = if (!state.isNewDeviceVerification) {
-                authRepository.resendVerificationCodeEmail()
+                authRepository.resendVerificationCodeEmail(
+                    email = state.email,
+                    password = state.password,
+                )
             } else {
-                authRepository.resendNewDeviceOtp()
+                authRepository.resendNewDeviceOtp(
+                    email = state.email,
+                    password = state.password,
+                )
             }
             sendAction(
                 TwoFactorLoginAction.Internal.ReceiveResendEmailResult(
@@ -530,7 +552,10 @@ class TwoFactorLoginViewModel @AssistedInject constructor(
             TwoFactorAuthMethod.EMAIL -> {
                 if (state.authMethod != TwoFactorAuthMethod.EMAIL) {
                     viewModelScope.launch {
-                        val result = authRepository.resendVerificationCodeEmail()
+                        val result = authRepository.resendVerificationCodeEmail(
+                            email = state.email,
+                            password = state.password,
+                        )
                         sendAction(
                             TwoFactorLoginAction.Internal.ReceiveResendEmailResult(
                                 resendEmailResult = result,

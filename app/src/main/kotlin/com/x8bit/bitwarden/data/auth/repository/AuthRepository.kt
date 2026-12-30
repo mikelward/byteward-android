@@ -238,14 +238,16 @@ interface AuthRepository :
     suspend fun verifyOneTimePasscode(oneTimePasscode: String): VerifyOtpResult
 
     /**
-     * Resend the email with the two-factor verification code.
+     * Resend the email with the two-factor verification code. The [email] and [password] are used
+     * to start again if the app was closed since the login started.
      */
-    suspend fun resendVerificationCodeEmail(): ResendEmailResult
+    suspend fun resendVerificationCodeEmail(email: String, password: String?): ResendEmailResult
 
     /**
-     * Resend the email with the new device verification code.
+     * Resend the email with the new device verification code. The [email] and [password] are used
+     * to start again if the app was closed since the login started.
      */
-    suspend fun resendNewDeviceOtp(): ResendEmailResult
+    suspend fun resendNewDeviceOtp(email: String, password: String?): ResendEmailResult
 
     /**
      * Switches to the account corresponding to the given [userId] if possible.
