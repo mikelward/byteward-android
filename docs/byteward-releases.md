@@ -15,6 +15,7 @@ Everything new from Bitwarden is one line.
 
 Debug builds are signed with a key that is public in this repository, so anyone can build an
 "update" for one. Use them for testing, never with real passwords.
+Only the newest 10 are kept.
 
 ## Set up signing (once)
 
