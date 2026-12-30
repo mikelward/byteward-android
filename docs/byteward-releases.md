@@ -61,7 +61,11 @@ Only the newest 10 are kept.
 
 ## Change the Google Play listing
 
-The icon, feature graphic, title and descriptions are in `play/`. Each push to `main` that changes
-them updates Google Play. To add screenshots, put 2 to 8 PNGs in
-`play/listings/en-US/phone-screenshots/`; they appear in name order. Don't edit any of these in Play
-Console, because the next push overwrites them.
+The icon, feature graphic, screenshots, title and descriptions are in `play/`. Each push to `main` that changes
+them updates Google Play. Don't edit any of these in Play Console, because the next push overwrites
+them.
+
+The screenshots are in `play/listings/en-US/phone-screenshots/`, and appear in name order.
+`PlayScreenshotsTest` draws them from made-up vault data. After a change to a screen they show, run
+the [play-screenshots](https://github.com/mikelward/byteward-android/actions/workflows/play-screenshots.yml)
+workflow, download its artifact, and commit the PNGs you want.

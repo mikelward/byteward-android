@@ -10,6 +10,7 @@ WHAT IT DOES
 • Unlocks with your fingerprint or face, a PIN or your master password
 
 WHAT BYTEWARD ADDS
+• Finds duplicate logins and merges them
 • A default username for new logins
 
 PRIVATE BY DESIGN

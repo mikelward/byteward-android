@@ -1,0 +1,44 @@
+name: play-screenshots
+
+# Draws the Google Play screenshots and uploads them as an artifact, to be
+# looked at and committed by hand. See docs/byteward-releases.md.
+on:
+  pull_request:
+    paths:
+      - app/src/test/kotlin/com/x8bit/bitwarden/ui/platform/playlisting/**
+      - .github/workflows/play-screenshots.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: play-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    name: Draw the screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read  # the Bitwarden SDK
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Android Build
+        uses: ./.github/actions/setup-android-build
+
+      - name: Draw them
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # `--rerun`, because a result from Gradle's cache comes without the PNGs.
+        run: ./gradlew :app:testStandardDebugUnitTest --rerun --tests '*PlayScreenshotsTest' --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: play-screenshots
+          path: app/build/play-screenshots/*.png
+          if-no-files-found: error
