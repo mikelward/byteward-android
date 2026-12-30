@@ -28,14 +28,16 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">お使いのブラウザでは、Byteward がパスワードを自動入力するために特別な権限が必要です。</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">お使いのブラウザでは、Byteward がパスワードを自動入力するために特別な権限が必要です。</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">お使いのブラウザでは、Byteward がパスワードを自動入力するために特別な権限が必要です。以下でお好みの自動入力連携機能を有効にしてください。</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">お使いのブラウザでは、Byteward がパスワードを自動入力するために特別な権限が必要です。続行するには、インストールされているすべてのブラウザで自動入力を有効にしてください。</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">お使いのブラウザーでは、Byteward がパスワードを自動入力するために特別な権限が必要です。以下で自動入力連携機能を有効にしてください。</string>
     <string name="what_bitwarden_has_to_offer">自動入力を使用して、保存したパスワードを使ってアプリやウェブサイトにログインできるようになりました。これで、Byteward が提供しているすべての機能の確認が終わりました。</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">システム証明書を使用することは、Bytewardに証明書を保存するよりも安全性が低くなります。続行すると、インストールされている場合は利用可能なシステム証明書のリストが表示されます。</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">このカラースキームは、現在の壁紙に基づいてシステムカラーをBytewardに自動的に適用します。これらの色はすべてのアクセシビリティガイドラインを満たしていない場合があります。</string>
     <string name="trusted_by_you_learn_more">これらは、Byteward がデフォルトでは信頼していないものの、パスキー操作を実行することをユーザーが信頼しているアプリまたはブラウザです。</string>
-    <string name="your_browser_recently_updated_how_autofill_works_singular">お使いのブラウザが最近更新されたため、Bytewardの自動入力機能が無効になっています。Byteward によるパスワードの自動入力を継続して使用するには、自動入力設定でブラウザの自動入力機能を有効にしてください。</string>
+    <string name="your_browser_recently_updated_how_autofill_works_singular">お使いのブラウザが最近更新されたため、Byteward の自動入力機能が無効になっています。Byteward によるパスワードの自動入力を継続して使用するには、自動入力設定でブラウザの自動入力機能を有効にしてください。</string>
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward はこのファイルを復号できませんでした。プレビューを表示できません。</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward はサーバーと同期するためにローカルネットワークへのアクセスが必要です。この許可がないとアプリは接続できません。</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">この許可がないと、Byteward はあなたのサーバーに接続して同期できません。デバイスの設定で有効にできます。</string>
-    <string name="weve_made_a_security_update">セキュリティを更新しました。生体認証を再度確認して、Byteward のロックを解除してください。</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Byteward のロック解除に生体認証を引き続き使用するには、生体認証を再度確認してください。</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Bytewardは、アプリやウェブサイトにサインインする際に、パスワードやその他の認証情報を提案できます。</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s は、Byteward があなたのパスワードを入力する前にもう一度設定する必要があります。</string>
 </resources>

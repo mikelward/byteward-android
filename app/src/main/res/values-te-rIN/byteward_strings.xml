@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">మీరు Byteward మీ పాస్వర్డ్‌లను ఆటోఫిల్ చేయడానికి ప్రత్యేక అనుమతులు అవసరమయ్యే బ్రౌజర్‌ను ఉపయోగిస్తున్నారు.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">మీరు Byteward మీ పాస్వర్డ్‌లను ఆటోఫిల్ చేయడానికి ప్రత్యేక అనుమతులు అవసరమయ్యే బ్రౌజర్‌లను ఉపయోగిస్తున్నారు.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">మీరు Byteward మీ పాస్వర్డ్‌లను ఆటోఫిల్ చేయడానికి ప్రత్యేక అనుమతులు అవసరమయ్యే బ్రౌజర్‌ను ఉపయోగిస్తున్నారు. క్రింద మీకు ఇష్టమైన ఆటోఫిల్ ఇంటిగ్రేషన్ ప్రారంభించండి.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">మీరు Byteward మీ పాస్వర్డ్‌లను ఆటోఫిల్ చేయడానికి ప్రత్యేక అనుమతులు అవసరమయ్యే బ్రౌజర్‌లను ఉపయోగిస్తున్నారు. కొనసాగించడానికి మీ అన్ని ఇన్‌స్టాల్ చేసిన బ్రౌజర్‌ల కోసం ఆటోఫిల్ ప్రారంభించండి.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">మీరు ఇప్పుడు Byteward అందించే ప్రతిదాన్ని అన్వేషించవచ్చు మరియు మీ పాస్వర్డ్‌లను సురక్షితంగా నిర్వహించడం ప్రారంభించవచ్చు.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">సిస్టమ్ సర్టిఫికేట్ ఉపయోగించడం కంటే సర్టిఫికేట్‌ను Bytewardతో నిల్వ చేయడం మరింత సురక్షితం. ఒకటి ఇప్పటికే ఇన్‌స్టాల్ చేయబడి ఉంటే కొనసాగించడం అందుబాటులో ఉన్న సిస్టమ్ సర్టిఫికేట్‌ల జాబితాను ప్రదర్శిస్తుంది.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">ఈ కలర్ స్కీమ్ మీ ప్రస్తుత వాల్‌పేపర్ ఆధారంగా Bytewardకి సిస్టమ్ రంగులను ఆటోమేటిక్‌గా వర్తింపజేస్తుంది. ఈ రంగులు అన్ని యాక్సెసిబిలిటీ మార్గదర్శకాలను అందుకోకపోవచ్చు.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward ఈ ఫైల్‌ను డీక్రిప్ట్ చేయలేకపోయింది, కాబట్టి ప్రివ్యూ ప్రదర్శించబడదు.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward మీ సర్వర్‌తో సింక్ చేయడానికి లోకల్ నెట్‌వర్క్ ప్రాప్యత అవసరం. ఈ అనుమతి లేకుండా, యాప్ కనెక్ట్ అవ్వలేరు.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">ఈ అనుమతి లేకుండా, Byteward కనెక్ట్ అవ్వలేరు మరియు మీ సర్వర్‌తో సింక్ చేయలేరు. మీరు దీన్ని మీ పరికర సెట్టింగ్‌లలో ప్రారంభించవచ్చు.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">మీరు యాప్‌లు మరియు వెబ్‌సైట్‌లలో సైన్ ఇన్ చేసినప్పుడు Byteward మీ పాస్వర్డ్‌లు మరియు ఇతర ధృవీకరణ పత్రాలను సూచించగలదు.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

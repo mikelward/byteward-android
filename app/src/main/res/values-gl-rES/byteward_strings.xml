@@ -26,7 +26,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Estás a usar un navegador que require permisos especiais para que Byteward autocomplete os teus contrasinais.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Estás a usar navegadores que requiren permisos especiais para que Byteward autocomplete os teus contrasinais.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Estás a usar un navegador que require permisos especiais para que Byteward autocomplete os teus contrasinais. Activa a integración de autocompletado preferida a continuación.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Estás a usar navegadores que requiren permisos especiais para que Byteward autocomplete os teus contrasinais. Activa o autocompletado para todos os navegadores instalados para continuar.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Xa podes explorar todo o que ofrece Byteward e xestionar os teus contrasinais de forma segura.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Usar un certificado do sistema é menos seguro que almacenar o certificado con Byteward. Continuar mostrará unha lista de certificados do sistema dispoñibles se xa hai un instalado.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Este esquema de cores aplica automaticamente cores do sistema a Byteward baseándose no teu fondo de pantalla actual. É posible que estas cores non cumpran todas as pautas de accesibilidade.</string>
@@ -35,5 +35,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward non puido descifrar este ficheiro, polo que non se pode mostrar a vista previa.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward necesita acceso á rede local para sincronizar co teu servidor. Sen este permiso, a aplicación non poderá conectarse.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Sen este permiso, Byteward non poderá conectarse e sincronizar co teu servidor. Podes activalo nos axustes do teu dispositivo.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward pode suxerir os teus contrasinais e outras credenciais cando inicias sesión en aplicacións e sitios web.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

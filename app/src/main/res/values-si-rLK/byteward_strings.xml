@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">ඔබ Byteward ට ඔබගේ මුරපද ස්වයං පිරවුම් කිරීමට විශේෂ අවසර අවශ්‍ය වන බ්‍රවුසරයක් භාවිතා කරයි.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">ඔබ Byteward ට ඔබගේ මුරපද ස්වයං පිරවුම් කිරීමට විශේෂ අවසර අවශ්‍ය වන බ්‍රවුසර භාවිතා කරයි.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">ඔබ Byteward ට ඔබගේ මුරපද ස්වයං පිරවුම් කිරීමට විශේෂ අවසර අවශ්‍ය වන බ්‍රවුසරයක් භාවිතා කරයි. පහත ඔබගේ කැමති ස්වයං පිරවුම් ඒකාබද්ධ කිරීම සක්‍රිය කරන්න.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">ඔබ Byteward ට ඔබගේ මුරපද ස්වයං පිරවුම් කිරීමට විශේෂ අවසර අවශ්‍ය වන බ්‍රවුසර භාවිතා කරයි. ඉදිරියට යාමට ඔබගේ ස්ථාපිත සියලු බ්‍රවුසර සඳහා ස්වයං පිරවුම් සක්‍රිය කරන්න.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">දැන් ඔබට Byteward සතුව ඇති සියල්ල ගවේෂණය කළ හැකි අතර ඔබගේ මුරපද ආරක්ෂිතව කළමනාකරණය කිරීම ආරම්භ කළ හැක.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">පද්ධති සහතිකයක් භාවිතා කිරීම Byteward සමඟ සහතිකය ගබඩා කිරීමට වඩා අඩු ආරක්ෂිතයි. ඉදිරියට යාමෙන්, එකක් දැනටමත් ස්ථාපනය කර ඇත්නම් පවතින පද්ධති සහතික ලැයිස්තුවක් පෙන්වයි.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">මෙම වර්ණ සැකසුම ඔබගේ වත්මන් බිතුපත මත පදනම්ව පද්ධති වර්ණ Byteward වෙත ස්වයංක්‍රීයව යොදයි. මෙම වර්ණ සියලු ප්‍රවේශ්‍යතා මාර්ගෝපදේශ සපුරාලිය නොහැක.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward ට මෙම ගොනුව විකේතනය කළ නොහැකි විය, එබැවින් පෙරදසුන පෙන්විය නොහැක.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward ට ඔබගේ සේවාදායකය සමඟ සමමුහුර්ත කිරීමට දේශීය ජාල ප්‍රවේශය අවශ්‍ය වේ. මෙම අවසරය නොමැතිව, යෙදුමට සම්බන්ධ වීමට නොහැකි වනු ඇත.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">මෙම අවසරය නොමැතිව, Byteward ට ඔබගේ සේවාදායකය සමඟ සම්බන්ධ වී සමමුහුර්ත කිරීමට නොහැකි වනු ඇත. ඔබට මෙය ඔබගේ උපාංග සැකසීම් තුළ සක්‍රිය කළ හැක.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">ඔබ යෙදුම් සහ වෙබ් අඩවිවලට පිවිසෙන විට Byteward ට ඔබගේ මුරපද සහ අනෙකුත් අක්තපත්‍ර යෝජනා කළ හැක.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

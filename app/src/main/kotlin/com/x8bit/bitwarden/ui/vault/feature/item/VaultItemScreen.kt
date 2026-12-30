@@ -5,7 +5,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import com.bitwarden.ui.platform.base.util.EventsEffect
 import com.bitwarden.ui.platform.components.appbar.BitwardenTopAppBar
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
+import com.bitwarden.ui.platform.components.badge.premiumTrialSupportingLabelData
 import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
@@ -42,6 +42,7 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
+import com.x8bit.bitwarden.ui.platform.util.ScreenTags
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultBankAccountItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCardItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
@@ -57,7 +58,6 @@ import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
  * Displays the vault item screen.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultItemScreen(
     viewModel: VaultItemViewModel,
@@ -161,7 +161,8 @@ fun VaultItemScreen(
     BitwardenScaffold(
         modifier = Modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .testTag(tag = ScreenTags.VAULT_ITEM),
         topBar = {
             BitwardenTopAppBar(
                 title = state.title(),
@@ -183,6 +184,8 @@ fun VaultItemScreen(
                             modifier = Modifier.testTag("RestoreButton"),
                         )
                     }
+                    val premiumTrialSupportingLabel = premiumTrialSupportingLabelData()
+                        .takeIf { state.isPremiumTrialActive }
                     BitwardenOverflowActionItem(
                         menuItemDataList = persistentListOfNotNull(
                             OverflowMenuItemData(
@@ -192,6 +195,7 @@ fun VaultItemScreen(
                                         VaultItemAction.Common.AttachmentsClick,
                                     )
                                 },
+                                supportingLabel = premiumTrialSupportingLabel,
                             ),
                             OverflowMenuItemData(
                                 text = stringResource(id = BitwardenString.clone),
@@ -227,6 +231,7 @@ fun VaultItemScreen(
                                 onClick = {
                                     viewModel.trySendAction(VaultItemAction.Common.ArchiveClick)
                                 },
+                                supportingLabel = premiumTrialSupportingLabel,
                             )
                                 .takeIf { state.displayArchiveButton },
                             OverflowMenuItemData(
@@ -270,6 +275,7 @@ fun VaultItemScreen(
     ) {
         VaultItemContent(
             viewState = state.viewState,
+            isPremiumTrialActive = state.isPremiumTrialActive,
             modifier = Modifier
                 .fillMaxSize(),
             vaultCommonItemTypeHandlers = remember(viewModel) {
@@ -372,6 +378,7 @@ private fun VaultItemDialogs(
 @Composable
 private fun VaultItemContent(
     viewState: VaultItemState.ViewState,
+    isPremiumTrialActive: Boolean,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultLoginItemTypeHandlers: VaultLoginItemTypeHandlers,
     vaultCardItemTypeHandlers: VaultCardItemTypeHandlers,
@@ -400,6 +407,7 @@ private fun VaultItemContent(
                         loginItemState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultLoginItemTypeHandlers = vaultLoginItemTypeHandlers,
+                        isPremiumTrialActive = isPremiumTrialActive,
                         modifier = modifier,
                     )
                 }

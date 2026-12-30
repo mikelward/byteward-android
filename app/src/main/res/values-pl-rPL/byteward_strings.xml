@@ -26,7 +26,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Używasz przeglądarki, która wymaga specjalnych uprawnień, aby Byteward mógł uzupełniać hasła.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Używasz przeglądarek, które wymagają specjalnych uprawnień, aby Byteward mógł uzupełniać hasła.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Używasz przeglądarki, która wymaga specjalnych uprawnień, aby Byteward mógł uzupełniać hasła. Włącz autouzupełnianie poniżej.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Używasz przeglądarek, które wymagają specjalnych uprawnień, aby Byteward mógł uzupełniać hasła. Włącz autouzupełnianie dla wszystkich przeglądarek poniżej.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">Twoja przeglądarka wymaga dodatkowej konfiguracji, zanim Byteward będzie mógł uzupełniać Twoje hasła. Włącz autouzupełnianie poniżej.</string>
     <string name="what_bitwarden_has_to_offer">Odkryj, co Byteward ma do zaoferowania i zacznij bezpiecznie zarządzać swoimi hasłami.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Używanie certyfikatu systemowego jest mniej bezpieczne niż przechowywanie certyfikatu w Byteward. Kontynuowanie wyświetli listę dostępnych certyfikatów systemowych, jeśli któryś jest już zainstalowany.</string>
     <string name="trusted_by_you_learn_more">Aplikacje lub przeglądarki, którym Byteward domyślnie nie ufa, ale Ty ufasz, aby wykonać operacje z kluczami dostępu.</string>
@@ -34,4 +34,6 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward nie mógł odszyfrować pliku, więc nie można wyświetlić podglądu.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Aplikacja Byteward wymaga dostępu do sieci lokalnej, aby zsynchronizować się z serwerem. Bez tego uprawnienia aplikacja nie będzie mogła nawiązać połączenia.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Bez tego uprawnienia aplikacja Byteward nie będzie mogła połączyć się z serwerem. Możesz włączyć tę opcję w ustawieniach urządzenia.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward może sugerować hasła i inne poświadczenia podczas logowania do aplikacji i stron internetowych.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">Przeglądarka %1$s wymaga dodatkowej konfiguracji, zanim Byteward będzie mógł uzupełniać Twoje hasła.</string>
 </resources>

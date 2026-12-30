@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">നിങ്ങൾ ഉപയോഗിക്കുന്ന ബ്രൗസറിന് Byteward-ന് നിങ്ങളുടെ പാസ്വേഡുകൾ ഓട്ടോഫിൽ ചെയ്യുന്നതിന് പ്രത്യേക അനുമതികൾ ആവശ്യമാണ്.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">നിങ്ങൾ ഉപയോഗിക്കുന്ന ബ്രൗസറുകൾക്ക് Byteward-ന് നിങ്ങളുടെ പാസ്വേഡുകൾ ഓട്ടോഫിൽ ചെയ്യുന്നതിന് പ്രത്യേക അനുമതികൾ ആവശ്യമാണ്.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">നിങ്ങൾ ഉപയോഗിക്കുന്ന ബ്രൗസറിന് Byteward-ന് നിങ്ങളുടെ പാസ്വേഡുകൾ ഓട്ടോഫിൽ ചെയ്യുന്നതിന് പ്രത്യേക അനുമതികൾ ആവശ്യമാണ്. ചുവടെ നിങ്ങളുടെ ഇഷ്ടപ്പെട്ട ഓട്ടോഫിൽ സംയോജനം പ്രവർത്തനക്ഷമമാക്കുക.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">നിങ്ങൾ ഉപയോഗിക്കുന്ന ബ്രൗസറുകൾക്ക് Byteward-ന് നിങ്ങളുടെ പാസ്വേഡുകൾ ഓട്ടോഫിൽ ചെയ്യുന്നതിന് പ്രത്യേക അനുമതികൾ ആവശ്യമാണ്. തുടരുന്നതിന് നിങ്ങളുടെ ഇൻസ്റ്റാൾ ചെയ്ത എല്ലാ ബ്രൗസറുകൾക്കും ഓട്ടോഫിൽ പ്രവർത്തനക്ഷമമാക്കുക.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Byteward വാഗ്ദാനം ചെയ്യുന്ന എല്ലാ കാര്യങ്ങളും ഇപ്പോൾ നിങ്ങൾക്ക് പര്യവേക്ഷണം ചെയ്യാനും നിങ്ങളുടെ പാസ്വേഡുകൾ സുരക്ഷിതമായി നിയന്ത്രിക്കാൻ ആരംഭിക്കാനും കഴിയും.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">സിസ്റ്റം സർട്ടിഫിക്കറ്റ് ഉപയോഗിക്കുന്നത് സർട്ടിഫിക്കറ്റ് Byteward-ൽ സൂക്ഷിക്കുന്നതിനേക്കാൾ സുരക്ഷിതമല്ല. തുടരുന്നത് ഒരെണ്ണം ഇതിനകം ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ടെങ്കിൽ ലഭ്യമായ സിസ്റ്റം സർട്ടിഫിക്കറ്റുകളുടെ ഒരു ലിസ്റ്റ് പ്രദർശിപ്പിക്കും.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">ഈ കളർ സ്കീം നിങ്ങളുടെ നിലവിലെ വാൾപേപ്പറിനെ അടിസ്ഥാനമാക്കി സിസ്റ്റം നിറങ്ങൾ Byteward-ന് യാന്ത്രികമായി പ്രയോഗിക്കുന്നു. ഈ നിറങ്ങൾ എല്ലാ ആക്സസിബിലിറ്റി മാർഗ്ഗനിർദ്ദേശങ്ങളും പാലിക്കണമെന്നില്ല.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward-ന് ഈ ഫയൽ ഡീക്രിപ്റ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല, അതിനാൽ പ്രിവ്യൂ പ്രദർശിപ്പിക്കാനാകില്ല.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">നിങ്ങളുടെ സെർവറുമായി സമന്വയിപ്പിക്കുന്നതിന് Byteward-ന് ലോക്കൽ നെറ്റ്വർക്ക് ആക്സസ് ആവശ്യമാണ്. ഈ അനുമതി ഇല്ലെങ്കിൽ, ആപ്പിന് കണക്റ്റ് ചെയ്യാൻ കഴിയില്ല.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">ഈ അനുമതി ഇല്ലെങ്കിൽ, Byteward-ന് നിങ്ങളുടെ സെർവറുമായി കണക്റ്റ് ചെയ്യാനും സമന്വയിപ്പിക്കാനും കഴിയില്ല. നിങ്ങളുടെ ഉപകരണ ക്രമീകരണങ്ങളിൽ നിങ്ങൾക്ക് ഇത് പ്രവർത്തനക്ഷമമാക്കാം.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">നിങ്ങൾ ആപ്പുകളിലേക്കും വെബ്സൈറ്റുകളിലേക്കും സൈൻ ഇൻ ചെയ്യുമ്പോൾ Byteward-ന് നിങ്ങളുടെ പാസ്വേഡുകളും മറ്റ് യോഗ്യതാവിവരങ്ങളും നിർദ്ദേശിക്കാൻ കഴിയും.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

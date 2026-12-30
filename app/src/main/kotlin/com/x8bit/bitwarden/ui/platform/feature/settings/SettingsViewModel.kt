@@ -5,11 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.base.DeferredBackgroundEvent
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
+import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
+import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
+import com.x8bit.bitwarden.data.billing.manager.PremiumTrialManager
 import com.x8bit.bitwarden.data.billing.manager.UPGRADED_TO_PREMIUM_LEARN_MORE_URL
+import com.x8bit.bitwarden.data.billing.repository.model.PremiumTrialState
+import com.x8bit.bitwarden.data.billing.repository.util.isPremiumViewEligible
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
 import com.x8bit.bitwarden.data.platform.manager.model.SpecialCircumstance
@@ -28,12 +34,15 @@ import kotlinx.coroutines.flow.update
 /**
  * View model for the settings screen.
  */
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = SettingsViewModel.Factory::class)
 class SettingsViewModel @AssistedInject constructor(
     @Assisted isPreAuth: Boolean,
     specialCircumstanceManager: SpecialCircumstanceManager,
     firstTimeActionManager: FirstTimeActionManager,
+    private val authRepository: AuthRepository,
     private val premiumStateManager: PremiumStateManager,
+    private val premiumTrialManager: PremiumTrialManager,
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsAction>(
     initialState = SettingsState(
         isPreAuth = isPreAuth,
@@ -46,6 +55,12 @@ class SettingsViewModel @AssistedInject constructor(
         isUpgradedToPremiumCardEligible = premiumStateManager
             .isUpgradedToPremiumCardEligibleFlow
             .value,
+        planRow = premiumTrialManager
+            .premiumTrialStateFlow
+            .value
+            .toPlanRow(
+                isInAppUpgradeAvailable = premiumStateManager.isInAppUpgradeAvailableFlow.value,
+            ),
     ),
 ) {
     /**
@@ -96,6 +111,18 @@ class SettingsViewModel @AssistedInject constructor(
             .onEach(::sendAction)
             .launchIn(viewModelScope)
 
+        combine(
+            premiumTrialManager.premiumTrialStateFlow,
+            premiumStateManager.isInAppUpgradeAvailableFlow,
+        ) { premiumTrialState, isInAppUpgradeAvailable ->
+            SettingsAction.Internal.PremiumTrialUpdateReceive(
+                premiumTrialState = premiumTrialState,
+                isInAppUpgradeAvailable = isInAppUpgradeAvailable,
+            )
+        }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
         when (specialCircumstanceManager.specialCircumstance) {
             SpecialCircumstance.AccountSecurityShortcut -> {
                 sendEvent(SettingsEvent.NavigateAccountSecurityShortcut)
@@ -125,6 +152,22 @@ class SettingsViewModel @AssistedInject constructor(
 
         is SettingsAction.Internal.SelfHostedStatusReceive -> {
             handleSelfHostedStatusReceive(action)
+        }
+
+        is SettingsAction.Internal.PremiumTrialUpdateReceive -> {
+            handlePremiumTrialUpdateReceive(action)
+        }
+    }
+
+    private fun handlePremiumTrialUpdateReceive(
+        action: SettingsAction.Internal.PremiumTrialUpdateReceive,
+    ) {
+        mutableStateFlow.update {
+            it.copy(
+                planRow = action.premiumTrialState.toPlanRow(
+                    isInAppUpgradeAvailable = action.isInAppUpgradeAvailable,
+                ),
+            )
         }
     }
 
@@ -176,6 +219,33 @@ class SettingsViewModel @AssistedInject constructor(
         mutableStateFlow.update { it.copy(isPlanRowEligible = action.isEligible) }
     }
 
+    private fun handlePlanClick() {
+        // Users the Plan screen shows as Premium, including lapsed subscribers, always go there
+        // to manage their subscription.
+        val isPremium = authRepository
+            .userStateFlow
+            .value
+            ?.activeAccount
+            ?.hasPremiumBeyondTrial == true
+        val showsPremiumView = isPremium ||
+            premiumStateManager.subscriptionStatusStateFlow.value.isPremiumViewEligible()
+        // The Plan screen shows the trial details even without the in-app upgrade.
+        val isTrialActive = premiumTrialManager.premiumTrialStateFlow.value is
+            PremiumTrialState.Active
+        if (showsPremiumView ||
+            isTrialActive ||
+            premiumStateManager.isInAppUpgradeAvailable()
+        ) {
+            sendEvent(SettingsEvent.NavigatePlan)
+            return
+        }
+        // The Plan screen normally clears the badge, but it won't be shown in this case.
+        premiumStateManager.dismissPlanBadge()
+        sendEvent(
+            SettingsEvent.NavigateToUrl(url = premiumStateManager.webVaultUpgradeToPremiumUrl),
+        )
+    }
+
     private fun handleSettingsClick(action: SettingsAction.SettingsClick) {
         when (action.settings) {
             Settings.ACCOUNT_SECURITY -> {
@@ -194,9 +264,7 @@ class SettingsViewModel @AssistedInject constructor(
                 sendEvent(SettingsEvent.NavigateAppearance)
             }
 
-            Settings.PLAN -> {
-                sendEvent(SettingsEvent.NavigatePlan)
-            }
+            Settings.PLAN -> handlePlanClick()
 
             Settings.OTHER -> {
                 sendEvent(SettingsEvent.NavigateOther)
@@ -221,6 +289,7 @@ data class SettingsState(
     private val isPlanRowEligible: Boolean,
     private val isSelfHosted: Boolean = false,
     private val isUpgradedToPremiumCardEligible: Boolean = false,
+    val planRow: PlanRow,
 ) {
     val shouldShowCloseButton: Boolean = isPreAuth
 
@@ -259,6 +328,17 @@ data class SettingsState(
         Settings.AUTO_FILL to autoFillCount,
         Settings.VAULT to vaultCount,
         Settings.PLAN to if (showPlanBadge) 1 else 0,
+    )
+
+    /**
+     * Models what the plan row displays.
+     *
+     * @property text The label of the row.
+     * @property description The text beneath the label, or `null` when there is none.
+     */
+    data class PlanRow(
+        val text: Text,
+        val description: Text?,
     )
 }
 
@@ -380,8 +460,51 @@ sealed class SettingsAction {
         data class SelfHostedStatusReceive(
             val isSelfHosted: Boolean,
         ) : Internal()
+
+        /**
+         * Indicates that the active user's Premium trial, or whether the in-app upgrade flow is
+         * available, has been updated.
+         */
+        data class PremiumTrialUpdateReceive(
+            val premiumTrialState: PremiumTrialState,
+            val isInAppUpgradeAvailable: Boolean,
+        ) : Internal()
     }
 }
+
+/**
+ * Returns what the plan row displays for this trial: the days left while the trial is active.
+ * Outside the US, where the plan cannot be upgraded in the app, the row's label is then about the
+ * trial instead of the plan.
+ */
+private fun PremiumTrialState.toPlanRow(
+    isInAppUpgradeAvailable: Boolean,
+): SettingsState.PlanRow =
+    when (this) {
+        is PremiumTrialState.Active -> {
+            if (isInAppUpgradeAvailable) {
+                SettingsState.PlanRow(
+                    text = Settings.PLAN.text,
+                    description = BitwardenPlurals.premium_trial_dot_x_days_left.asPluralsText(
+                        quantity = daysRemaining,
+                        daysRemaining,
+                    ),
+                )
+            } else {
+                SettingsState.PlanRow(
+                    text = BitwardenString.premium_trial.asText(),
+                    description = BitwardenPlurals.x_days_left.asPluralsText(
+                        quantity = daysRemaining,
+                        daysRemaining,
+                    ),
+                )
+            }
+        }
+
+        is PremiumTrialState.Ended,
+        PremiumTrialState.None,
+            -> SettingsState.PlanRow(text = Settings.PLAN.text, description = null)
+    }
 
 /**
  * Enum representing the settings rows, such as "account security" or "vault".

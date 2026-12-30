@@ -196,6 +196,8 @@ class VaultAddEditViewModel @AssistedInject constructor(
             VaultAddEditState(
                 isCardScannerEnabled = featureFlagManager
                     .getFeatureFlag(FlagKey.CardScanner) && !buildInfoManager.isFdroid,
+                isDesktopAutoTypeEnabled = featureFlagManager
+                    .getFeatureFlag(FlagKey.DesktopAutoType),
                 vaultAddEditType = vaultAddEditType,
                 cipherType = vaultCipherType,
                 viewState = when (vaultAddEditType) {
@@ -244,6 +246,11 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 shouldClearSpecialCircumstance = autofillSelectionData == null,
                 defaultUriMatchType = settingsRepository.defaultUriMatchType,
                 hasPremium = authRepository.userStateFlow.value?.activeAccount?.isPremium == true,
+                isPremiumTrialActive = authRepository
+                    .userStateFlow
+                    .value
+                    ?.activeAccount
+                    ?.isPremiumTrialActive == true,
             )
         },
 ) {
@@ -316,6 +323,12 @@ class VaultAddEditViewModel @AssistedInject constructor(
         featureFlagManager
             .getFeatureFlagFlow(FlagKey.CardScanner)
             .map { VaultAddEditAction.Internal.CardScannerFlagUpdateReceive(it) }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
+        featureFlagManager
+            .getFeatureFlagFlow(FlagKey.DesktopAutoType)
+            .map { VaultAddEditAction.Internal.DesktopAutoTypeFlagUpdateReceive(it) }
             .onEach(::sendAction)
             .launchIn(viewModelScope)
 
@@ -1234,7 +1247,15 @@ class VaultAddEditViewModel @AssistedInject constructor(
             VaultAddEditAction.ItemType.LoginType.LearnMoreClick -> {
                 handleLearnMoreClick()
             }
+
+            VaultAddEditAction.ItemType.LoginType.DesktopAppLearnMoreClick -> {
+                handleDesktopAppLearnMoreClick()
+            }
         }
+    }
+
+    private fun handleDesktopAppLearnMoreClick() {
+        sendEvent(VaultAddEditEvent.NavigateToDesktopAppLearnMore)
     }
 
     private fun handleLearnMoreClick() {
@@ -1285,7 +1306,8 @@ class VaultAddEditViewModel @AssistedInject constructor(
                         } else {
                             uriItem
                         }
-                    },
+                    }
+                    .toImmutableList(),
             )
         }
     }
@@ -1295,9 +1317,10 @@ class VaultAddEditViewModel @AssistedInject constructor(
     ) {
         updateLoginContent { loginType ->
             loginType.copy(
-                uriList = loginType.uriList.filter {
-                    it != action.uriItem
-                },
+                uriList = loginType
+                    .uriList
+                    .filter { it != action.uriItem }
+                    .toImmutableList(),
             )
         }
     }
@@ -1383,14 +1406,14 @@ class VaultAddEditViewModel @AssistedInject constructor(
 
     private fun handleLoginAddNewUriClick() {
         updateLoginContent { loginType ->
-            loginType.copy(
-                uriList = loginType.uriList + UriItem(
-                    id = UUID.randomUUID().toString(),
-                    uri = "",
-                    match = null,
-                    checksum = null,
-                ),
+            val newItem = UriItem(
+                id = UUID.randomUUID().toString(),
+                uri = "",
+                desktopAppDisplay = null,
+                match = null,
+                checksum = null,
             )
+            loginType.copy(uriList = (loginType.uriList + newItem).toImmutableList())
         }
     }
 
@@ -1920,6 +1943,10 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 handleCardScannerFlagUpdateReceive(action)
             }
 
+            is VaultAddEditAction.Internal.DesktopAutoTypeFlagUpdateReceive -> {
+                handleDesktopAutoTypeFlagUpdateReceive(action)
+            }
+
             is VaultAddEditAction.Internal.CardScanResultReceive -> {
                 handleCardScanResultReceive(action)
             }
@@ -2157,6 +2184,24 @@ class VaultAddEditViewModel @AssistedInject constructor(
         }
     }
 
+    private fun handleDesktopAutoTypeFlagUpdateReceive(
+        action: VaultAddEditAction.Internal.DesktopAutoTypeFlagUpdateReceive,
+    ) {
+        if (action.isEnabled == state.isDesktopAutoTypeEnabled) return
+        mutableStateFlow.update { it.copy(isDesktopAutoTypeEnabled = action.isEnabled) }
+        val vaultData = vaultRepository.vaultDataStateFlow.value.data ?: return
+        viewModelScope.launch {
+            sendAction(
+                VaultAddEditAction.Internal.DetermineContentStateResultReceive(
+                    vaultAddEditState = state.determineContentState(
+                        vaultData = vaultData,
+                        userData = authRepository.userStateFlow.value,
+                    ),
+                ),
+            )
+        }
+    }
+
     private fun handleCardScanResultReceive(
         action: VaultAddEditAction.Internal.CardScanResultReceive,
     ) {
@@ -2338,6 +2383,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
                             clock = clock,
                             canDelete = canDelete,
                             canAssignToCollections = canAssignToCollections,
+                            isDesktopAutoTypeEnabled = isDesktopAutoTypeEnabled,
                         )
                         ?: viewState)
                         .appendFolderAndOwnerData(
@@ -2787,11 +2833,13 @@ data class VaultAddEditState(
     val hasPremium: Boolean,
     val shouldExitOnSave: Boolean = false,
     val shouldClearSpecialCircumstance: Boolean = true,
+    val isPremiumTrialActive: Boolean,
     val totpData: TotpData? = null,
     val createCredentialRequest: CreateCredentialRequest? = null,
     val defaultUriMatchType: UriMatchType,
     private val shouldShowCoachMarkTour: Boolean,
     val isCardScannerEnabled: Boolean,
+    val isDesktopAutoTypeEnabled: Boolean,
 ) : Parcelable {
 
     /**
@@ -3049,10 +3097,11 @@ data class VaultAddEditState(
                     val totp: String? = null,
                     val canViewPassword: Boolean = true,
                     val canEditItem: Boolean = true,
-                    val uriList: List<UriItem> = listOf(
+                    val uriList: ImmutableList<UriItem> = persistentListOf(
                         UriItem(
                             id = UUID.randomUUID().toString(),
                             uri = "",
+                            desktopAppDisplay = null,
                             match = null,
                             checksum = null,
                         ),
@@ -3627,9 +3676,14 @@ sealed class VaultAddEditEvent {
     data object NavigateToAuthenticatorKeyTooltipUri : VaultAddEditEvent()
 
     /**
-     * Navigate the user to the learn more help page
+     * Navigate the user to the learn more help page.
      */
     data object NavigateToLearnMore : VaultAddEditEvent()
+
+    /**
+     * Navigate the user to the Desktop App learn more help page.
+     */
+    data object NavigateToDesktopAppLearnMore : VaultAddEditEvent()
 
     /**
      * Focus the cardholder name field after a successful card scan.
@@ -4001,6 +4055,11 @@ sealed class VaultAddEditAction {
              * User has clicked the call to action on the learn more help link.
              */
             data object LearnMoreClick : LoginType()
+
+            /**
+             * User has clicked the call to action to learn more about desktop apps.
+             */
+            data object DesktopAppLearnMoreClick : LoginType()
         }
 
         /**
@@ -4547,6 +4606,13 @@ sealed class VaultAddEditAction {
          * Indicates that the Card Scanner flag has been updated.
          */
         data class CardScannerFlagUpdateReceive(
+            val isEnabled: Boolean,
+        ) : Internal()
+
+        /**
+         * Indicates that the Desktop AutoType flag has been updated.
+         */
+        data class DesktopAutoTypeFlagUpdateReceive(
             val isEnabled: Boolean,
         ) : Internal()
 

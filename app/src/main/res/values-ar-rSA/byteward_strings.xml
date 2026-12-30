@@ -28,12 +28,14 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">أنت تستخدم متصفحًا يتطلب أذونات خاصة لـ Byteward لملء كلمات المرور الخاصة بك تلقائياً.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">أنت تستخدم المتصفحات التي تتطلب أذونات خاصة لـ Byteward لملء كلمات المرور الخاصة بك تلقائياً.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">أنت تستخدم المتصفحات التي تتطلب صلاحيات خاصة لـ Byteward لملء كلمات مرورك. يرجى تفعيل الملء التلقائي المفضل لديك أدناه.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">أنت تستخدم المتصفحات التي تتطلب صلاحيات خاصة لـ Byteward لملء كلمات مرورك. يرجى تفعيل الملء التلقائي لجميع المتصفحات المثبتة للمتابعة.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">يمكنك الآن استكشاف كل ما يجب على Byteward تقديمه وبدء إدارة كلمات المرور الخاصة بك بشكل آمن.</string>
     <string name="trusted_by_you_learn_more">هذه تطبيقات أو متصفحات لا يثق بها Byteward بشكل افتراضي، لكنك تثق بهم في تنفيذ عمليات مفتاح المرور.</string>
     <string name="your_browser_recently_updated_how_autofill_works_singular">تم تحديث متصفحك مؤخرا، والذي قام بتعطيلالملء التلقائي لـ Byteward. للاستمرار في ملء كلمات المرور الخاصة بك مع Byteward، قم بتمكينالملء التلقائي في إعداداتالملء التلقائي.</string>
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">تعذر على Byteward فك تشفير هذا الملف، لذلك لا يمكن عرض المعاينة.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">يتطلب Byteward صلاحية الوصول للشبكة المحلية لمزامنة البيانات مع خادمك. وفي حال عدم منح هذا الإذن، لن يستطيع التطبيق الاتصال.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">بدون هذا الإذن، لن يتمكن Byteward من الاتصال والمزامنة مع خادمك. ويمكنك تفعيله في إعدادات جهازك.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">بإمكان Byteward اقتراح كلمات المرور ومعلومات حساباتك الأخرى عند الدخول إلى المواقع والتطبيقات المختلفة.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Du bruger en browser, der kræver særlige tilladelser for, at Byteward kan udfylde dine adgangskoder automatisk.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Du bruger browsere, der kræver særlige tilladelser for, at Byteward kan udfylde dine adgangskoder automatisk.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Du bruger en browser, der kræver særlige tilladelser for, at Byteward kan udfylde dine adgangskoder automatisk. Aktivér din foretrukne autofill-integration nedenfor.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Du bruger browsere, der kræver særlige tilladelser for, at Byteward kan udfylde dine adgangskoder automatisk. Aktivér autofill for alle dine installerede browsere for at fortsætte.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Man kan nu tjekke alt det andet, Byteward har at tilbyde, og begynde at håndtere sine adgangskoder sikkert.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Brug af et systemcertifikat er mindre sikkert end at gemme certifikatet med Byteward. Fortsættelse vil vise en liste over tilgængelige systemcertifikater, hvis et allerede er installeret.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Dette farveskema anvender automatisk systemfarver til Byteward baseret på din nuværende baggrund. Disse farver opfylder muligvis ikke alle tilgængelighedsretningslinjer.</string>
@@ -36,5 +36,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward kunne ikke dekryptere denne fil, så forhåndsvisningen kan ikke vises.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward har brug for adgang til lokalt netværk for at synkronisere med din server. Uden denne tilladelse vil appen ikke kunne oprette forbindelse.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Uden denne tilladelse vil Byteward ikke kunne oprette forbindelse og synkronisere med din server. Du kan aktivere dette i dine enhedsindstillinger.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward kan foreslå dine adgangskoder og andre legitimationsoplysninger, når du logger ind på apps og hjemmesider.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

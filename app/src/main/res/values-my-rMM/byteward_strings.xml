@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">သင်သည် Byteward အား သင့်စကားဝှက်များကို အလိုအလျောက်ဖြည့်ရန် အထူးခွင့်ပြုချက်များ လိုအပ်သော ဘရောက်ဆာကို သုံးနေသည်။</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">သင်သည် Byteward အား သင့်စကားဝှက်များကို အလိုအလျောက်ဖြည့်ရန် အထူးခွင့်ပြုချက်များ လိုအပ်သော ဘရောက်ဆာများကို သုံးနေသည်။</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">သင်သည် Byteward အား သင့်စကားဝှက်များကို အလိုအလျောက်ဖြည့်ရန် အထူးခွင့်ပြုချက်များ လိုအပ်သော ဘရောက်ဆာကို သုံးနေသည်။ အောက်တွင် သင့်နှစ်သက်ရာ အလိုအလျောက်ဖြည့်ခြင်း ပေါင်းစပ်မှုကို ဖွင့်ပါ။</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">သင်သည် Byteward အား သင့်စကားဝှက်များကို အလိုအလျောက်ဖြည့်ရန် အထူးခွင့်ပြုချက်များ လိုအပ်သော ဘရောက်ဆာများကို သုံးနေသည်။ ဆက်လက်ရန် သင့်တပ်ဆင်ထားသော ဘရောက်ဆာအားလုံးအတွက် အလိုအလျောက်ဖြည့်ခြင်းကို ဖွင့်ပါ။</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">သင်သည် ယခု Byteward ၏ အခြားသော အင်္ဂါရပ်များကို စူးစမ်းပြီး သင့်စကားဝှက်များကို လုံခြုံစွာ စီမံခန့်ခွဲခြင်း စတင်နိုင်ပါပြီ။</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">စနစ်လက်မှတ်ကို သုံးခြင်းသည် လက်မှတ်ကို Byteward ဖြင့် သိမ်းဆည်းခြင်းထက် လုံခြုံမှုနည်းသည်။ ဆက်လုပ်ပါက တပ်ဆင်ထားပြီးသားရှိပါက ရရှိနိုင်သော စနစ်လက်မှတ်များစာရင်းကို ပြသမည်။</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">ဤအရောင်အစီအစဉ်သည် သင့်လက်ရှိ နောက်ခံပုံအပေါ် အခြေခံ၍ Byteward သို့ စနစ်အရောင်များကို အလိုအလျောက် သက်ရောက်စေသည်။ ဤအရောင်များသည် သုံးစွဲနိုင်မှု လမ်းညွှန်ချက်အားလုံးနှင့် မကိုက်ညီနိုင်ပါ။</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward သည် ဤဖိုင်ကို ကုဒ်ဖြင့်ဖွင့်၍ မရသောကြောင့် ကြိုကြည့်ခြင်းကို ပြသ၍ မရပါ။</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward သည် သင့်ဆာဗာနှင့် ထပ်တူပြုရန် ဒေသဆိုင်ရာကွန်ရက် ဝင်ရောက်ခွင့် လိုအပ်သည်။ ဤခွင့်ပြုချက်မရှိဘဲ၊ အက်ပ်သည် ချိတ်ဆက်နိုင်မည် မဟုတ်ပါ။</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">ဤခွင့်ပြုချက်မရှိဘဲ၊ Byteward သည် သင့်ဆာဗာနှင့် ချိတ်ဆက်ပြီး ထပ်တူပြုနိုင်မည် မဟုတ်ပါ။ သင်သည် ဤအရာကို သင့်စက်ပစ္စည်းဆက်တင်များတွင် ဖွင့်နိုင်သည်။</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward သည် သင်အက်ပ်များနှင့် ဝဘ်ဆိုက်များသို့ ဝင်ရောက်သည့်အခါ သင့်စကားဝှက်များနှင့် အခြားအထောက်အထားများကို အကြံပြုနိုင်သည်။</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

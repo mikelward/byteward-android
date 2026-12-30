@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -448,6 +449,23 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `overflow remove password button should be hidden when policy restricts who can access`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            addEditSendType = AddEditSendType.EditItem(sendItemId = "sendId"),
+            isSendControlsEnabled = true,
+            whoCanAccess = SendAccessTypeJson.PASSWORD_PROTECTED,
+        )
+
+        composeTestRule
+            .onNodeWithContentDescription("More options")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText("Remove password")
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun `on overflow remove password button click should send RemovePasswordClick`() {
         mutableStateFlow.value = DEFAULT_STATE.copy(
             addEditSendType = AddEditSendType.EditItem(sendItemId = "sendId"),
@@ -751,7 +769,7 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
     @Test
     fun `text input change should send TextChange`() {
         composeTestRule
-            .onAllNodesWithText("Text to share")
+            .onAllNodesWithText(TEXT_TO_SHARE_LABEL)
             .filterToOne(isEditableText)
             .performScrollTo()
             .performTextInput("input")
@@ -763,9 +781,9 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
     @Test
     fun `text input should change according to the state`() {
         composeTestRule
-            .onAllNodesWithText("Text to share")
+            .onAllNodesWithText(TEXT_TO_SHARE_LABEL)
             .filterToOne(hasSetTextAction())
-            .assertTextEquals("Text to share", "")
+            .assertTextEquals(TEXT_TO_SHARE_LABEL, "")
 
         mutableStateFlow.update {
             it.copy(
@@ -778,9 +796,9 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onAllNodesWithText("Text to share")
+            .onAllNodesWithText(TEXT_TO_SHARE_LABEL)
             .filterToOne(hasSetTextAction())
-            .assertTextEquals("Text to share", "input")
+            .assertTextEquals(TEXT_TO_SHARE_LABEL, "input")
     }
 
     @Test
@@ -1531,6 +1549,53 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `auth type chooser should label Specific people as included in the trial during a trial`() {
+        mutableStateFlow.update {
+            it.copy(
+                isPremium = true,
+                isPremiumTrialActive = true,
+                viewState = DEFAULT_VIEW_STATE.copy(
+                    common = DEFAULT_COMMON_STATE.copy(sendAuth = SendAuth.None),
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTag("SendAuthTypeChooser")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText("Specific people")
+            .assert(hasText("Included in your trial"))
+        composeTestRule
+            .onAllNodesWithText("Included in your trial")
+            .assertCountEquals(1)
+    }
+
+    @Test
+    fun `auth type chooser should not label Specific people when there is no trial`() {
+        mutableStateFlow.update {
+            it.copy(
+                isPremium = true,
+                isPremiumTrialActive = false,
+                viewState = DEFAULT_VIEW_STATE.copy(
+                    common = DEFAULT_COMMON_STATE.copy(sendAuth = SendAuth.None),
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTag("SendAuthTypeChooser")
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule
+            .onAllNodesWithText("Included in your trial")
+            .assertCountEquals(0)
+    }
+
+    @Test
     fun `auth type chooser should show EMAIL option for Premium users`() {
         mutableStateFlow.update {
             it.copy(
@@ -1641,6 +1706,22 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
                 "After sharing this Send link, individuals will need to verify " +
                     "their email with a code to view this Send",
             )
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `supporting text should display for PASSWORD auth type`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_VIEW_STATE.copy(
+                    common = DEFAULT_COMMON_STATE.copy(sendAuth = SendAuth.Password),
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithText("Individuals will need to enter this password to view this Send")
+            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -1862,6 +1943,10 @@ class AddEditSendScreenTest : BitwardenComposeTest() {
             .onNodeWithText("Anyone with a password set by you")
             .performScrollTo()
             .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Individuals will need to enter this password to view this Send")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -1977,4 +2062,7 @@ private val DEFAULT_STATE = AddEditSendState(
     whoCanAccess = null,
     sendType = SendItemType.TEXT,
     isPremium = true,
+    isPremiumTrialActive = false,
 )
+
+private const val TEXT_TO_SHARE_LABEL = "Text to share (required)"

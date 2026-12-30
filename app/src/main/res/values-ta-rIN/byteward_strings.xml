@@ -25,7 +25,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">நீங்கள் Byteward உங்கள் கடவுச்சொற்களை தானாக நிரப்ப சிறப்பு அனுமதிகள் தேவைப்படும் ஒரு உலாவியைப் பயன்படுத்துகிறீர்கள்.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">நீங்கள் Byteward உங்கள் கடவுச்சொற்களை தானாக நிரப்ப சிறப்பு அனுமதிகள் தேவைப்படும் உலாவிகளைப் பயன்படுத்துகிறீர்கள்.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">நீங்கள் Byteward உங்கள் கடவுச்சொற்களை தானாக நிரப்ப சிறப்பு அனுமதிகள் தேவைப்படும் ஒரு உலாவியைப் பயன்படுத்துகிறீர்கள். கீழே உங்கள் விருப்பமான தானியங்கு நிரப்பு ஒருங்கிணைப்பை இயக்கவும்.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">நீங்கள் Byteward உங்கள் கடவுச்சொற்களை தானாக நிரப்ப சிறப்பு அனுமதிகள் தேவைப்படும் உலாவிகளைப் பயன்படுத்துகிறீர்கள். தொடர உங்கள் நிறுவப்பட்ட அனைத்து உலாவிகளுக்கும் தானியங்கு நிரப்பு இயக்கவும்.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">இப்போது நீங்கள் Byteward வழங்க வேண்டிய அனைத்தையும் ஆராயலாம் மற்றும் உங்கள் கடவுச்சொற்களை பாதுகாப்பாக நிர்வகிக்கத் தொடங்கலாம்.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">ஒரு கணினி சான்றிதழைப் பயன்படுத்துவது Byteward-க்கு சான்றிதழ்களை இறக்குமதி செய்வதை விட குறைவான பாதுகாப்பானது. தொடர்வது ஏற்கனவே நிறுவப்பட்டிருந்தால் கிடைக்கக்கூடிய கணினி சான்றிதழ்களின் பட்டியலைக் காண்பிக்கும்.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">இந்த வண்ணத் திட்டம் உங்கள் தற்போதைய வால்பேப்பரின் அடிப்படையில் தானாகவே கணினி வண்ணங்களை Byteward-க்கு பயன்படுத்துகிறது. இந்த வண்ணங்கள் அனைத்து அணுகல்தன்மை வழிகாட்டுதல்களையும் பூர்த்தி செய்யாமல் இருக்கலாம்.</string>
@@ -34,5 +34,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward இந்த கோப்பை மறைகுறியாக்க முடியவில்லை, எனவே முன்னோட்டத்தைக் காட்ட முடியாது.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward உங்கள் சேவையகத்துடன் ஒத்திசைக்க உள்ளூர் பிணைய அணுகல் தேவைப்படுகிறது. இந்த அனுமதி இல்லாமல், பயன்பாடு இணைக்க முடியாது.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">இந்த அனுமதி இல்லாமல், Byteward உங்கள் சேவையகத்துடன் இணைத்து ஒத்திசைக்க முடியாது. இதை உங்கள் சாதன அமைப்புகளில் இயக்கலாம்.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">பயன்பாடுகள் மற்றும் வலைத்தளங்களில் உள்நுழையும்போது Byteward உங்கள் கடவுச்சொற்கள் மற்றும் பிற நற்சான்றுகளை பரிந்துரைக்க முடியும்.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

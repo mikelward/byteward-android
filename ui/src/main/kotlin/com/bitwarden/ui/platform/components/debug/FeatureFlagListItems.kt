@@ -41,6 +41,15 @@ fun <T : Any> FlagKey<T>.ListItemContent(
     FlagKey.IdentityAutofill,
     FlagKey.SdkPinUnlock,
     FlagKey.SdkPreLogin,
+    FlagKey.SdkCipherOperations,
+    FlagKey.UpdatedOnboardingFlow,
+    FlagKey.AutofillImprovements,
+    FlagKey.AutofillOffBanner,
+    FlagKey.DesktopAutoType,
+    FlagKey.P384Passkeys,
+    FlagKey.P521Passkeys,
+    FlagKey.MlDsaPasskeys,
+    FlagKey.ReversePremiumTrial,
         -> {
         @Suppress("UNCHECKED_CAST")
         BooleanFlagItem(
@@ -109,4 +118,13 @@ private fun <T : Any> FlagKey<T>.getDisplayLabel(): String = when (this) {
     FlagKey.IdentityAutofill -> stringResource(BitwardenString.identity_autofill)
     FlagKey.SdkPinUnlock -> stringResource(BitwardenString.sdk_pin_unlock)
     FlagKey.SdkPreLogin -> stringResource(BitwardenString.sdk_pre_login)
+    FlagKey.SdkCipherOperations -> stringResource(BitwardenString.sdk_cipher_operations)
+    FlagKey.UpdatedOnboardingFlow -> stringResource(BitwardenString.updated_onboarding_flow)
+    FlagKey.AutofillImprovements -> stringResource(BitwardenString.autofill_improvements)
+    FlagKey.AutofillOffBanner -> stringResource(BitwardenString.autofill_off_banner)
+    FlagKey.DesktopAutoType -> stringResource(BitwardenString.desktop_auto_type)
+    FlagKey.P384Passkeys -> stringResource(BitwardenString.p384_passkeys)
+    FlagKey.P521Passkeys -> stringResource(BitwardenString.p521_passkeys)
+    FlagKey.MlDsaPasskeys -> stringResource(BitwardenString.ml_dsa_passkeys)
+    FlagKey.ReversePremiumTrial -> stringResource(BitwardenString.reverse_premium_trial)
 }

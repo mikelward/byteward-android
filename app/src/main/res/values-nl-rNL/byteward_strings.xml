@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Je gebruikt een browser die speciale rechten voor Byteward nodig heeft voor eht automatisch invullen van je wachtwoorden.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Je gebruikt browsers die speciale rechten voor Byteward nodig heeft voor eht automatisch invullen van je wachtwoorden.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Je gebruikt een browser die speciale rechten voor Byteward nodig heeft voor eht automatisch invullen van je wachtwoorden. Schakel hieronder je voorkeur voor automatisch invullen in.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Je gebruikt browsers die speciale rechten voor Byteward nodig heeft voor eht automatisch invullen van je wachtwoorden. Schakel automatisch invullen voor al je geïnstalleerde browsers in om door te gaan.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">Je gebruikt browsers die speciale rechten voor Byteward nodig hebben voor het automatisch invullen van je wachtwoorden. Schakel hieronder je voorkeur voor automatisch invullen in.</string>
     <string name="what_bitwarden_has_to_offer">Je kunt nu automatisch invullen om in te loggen op apps en websites met je opgeslagen wachtwoorden. Nu kun je alles ontdekken wat Byteward te bieden heeft.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Het gebruik van een systeemcertificaat is minder veilig dan het opslaan van het certificaat met Byteward. Als je doorgaat, wordt een lijst met beschikbare systeemcertificaten weergegeven als deze al geïnstalleerd zijn.</string>
     <string name="trusted_by_you_learn_more">Dit zijn applicaties of browsers die Byteward standaard niet vertrouwt, maar JIJ vertrouwt voor passkey-acties.</string>
@@ -35,5 +35,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward kan dit bestand niet decoderen, dus het voorbeeld kan niet worden weergegeven.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward heeft toegang tot het lokale netwerk nodig om te synchroniseren met je server. Zonder deze machtiging kan de app geen verbinding maken.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Zonder deze machtiging kan Byteward niet verbinden en synchroniseren met je server. Je kunt dit inschakelen in je apparaatinstellingen.</string>
-    <string name="weve_made_a_security_update">We hebben een beveiligingsupdate gemaakt. Bevestig je biometrische gegevens opnieuw om deze te blijven gebruiken om Byteward te ontgrendelen.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Bevestig je biometrische gegevens opnieuw om ze voor het ontgrendelen van Byteward te blijven gebruiken.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward kan je wachtwoorden en andere inloggegevens suggereren wanneer je inlogt bij apps en websites.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s heeft nog één instelling nodig voordat Byteward je wachtwoorden kan invullen.</string>
 </resources>

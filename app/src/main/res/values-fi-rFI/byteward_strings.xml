@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Käytät selainta, joka vaatii erityislupia, jotta Byteward voi täyttää salasanasi automaattisesti.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Käytät selaimia, jotka vaativat erityislupia, jotta Byteward voi täyttää salasanasi automaattisesti.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Käytät selainta, joka vaatii erityislupia, jotta Byteward voi täyttää salasanasi automaattisesti. Ota haluamasi automaattisen täytön integraatio käyttöön alla.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Käytät selaimia, jotka vaativat erityislupia, jotta Byteward voi täyttää salasanasi automaattisesti. Ota automaattinen täyttö käyttöön kaikille asennetuille selaimille jatkaaksesi.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Nyt voit kirjautua sovelluksiin ja verkkosivustoille tallennetuilla salasanoillasi, ja olet vapaa tutustumaan Bytewardin muihin ominaisuuksiin.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Järjestelmävarmenteen käyttö on vähemmän turvallista kuin varmenteen tallentaminen Bytewardiin. Jatkamalla näytetään luettelo käytettävissä olevista järjestelmävarmenteista, jos sellainen on jo asennettu.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Tämä väriteema soveltaa automaattisesti järjestelmän värejä Bytewardiin nykyisen taustakuvasi perusteella. Nämä värit eivät välttämättä täytä kaikkia helppokäyttöohjeita.</string>
@@ -36,5 +36,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward ei pystynyt purkamaan tämän tiedoston salausta, joten esikatselua ei voida näyttää.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward tarvitsee paikallisverkon käytön synkronoidakseen palvelimesi kanssa. Ilman tätä lupaa sovellus ei voi muodostaa yhteyttä.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Ilman tätä lupaa Byteward ei voi muodostaa yhteyttä ja synkronoida palvelimesi kanssa. Voit ottaa tämän käyttöön laitteesi asetuksista.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward voi ehdottaa salasanojasi ja muita tunnistetietojasi, kun kirjaudut sovelluksiin ja verkkosivustoille.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

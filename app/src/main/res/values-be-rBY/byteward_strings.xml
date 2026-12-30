@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Вы выкарыстоўваеце браўзер, які патрабуе спецыяльных дазволаў, каб Byteward мог аўтазапаўняць вашы паролі.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Вы выкарыстоўваеце браўзеры, якія патрабуюць спецыяльных дазволаў, каб Byteward мог аўтазапаўняць вашы паролі.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Вы выкарыстоўваеце браўзер, які патрабуе спецыяльных дазволаў, каб Byteward мог аўтазапаўняць вашы паролі. Уключыце ніжэй пераважную інтэграцыю аўтазапаўнення.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Вы выкарыстоўваеце браўзеры, якія патрабуюць спецыяльных дазволаў, каб Byteward мог аўтазапаўняць вашы паролі. Каб працягнуць, уключыце аўтазапаўненне для ўсіх усталяваных браўзераў.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Цяпер вы можаце азнаёміцца з усімі магчымасцямі Byteward і пачаць бяспечна кіраваць сваімі паролямі.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Выкарыстанне сістэмнага сертыфіката менш бяспечнае, чым захоўванне сертыфіката ў Byteward. Калі працягнуць, будзе паказаны спіс даступных сістэмных сертыфікатаў, калі яны ўжо ўсталяваныя.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Гэтая каляровая схема аўтаматычна прымяняе сістэмныя колеры да Byteward на аснове вашых бягучых шпалер. Гэтыя колеры могуць не адпавядаць усім патрабаванням даступнасці.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward не змог расшыфраваць гэты файл, таму папярэдні прагляд немагчыма паказаць.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward патрабуе доступ да лакальнай сеткі, каб сінхранізавацца з вашым серверам. Без гэтага дазволу праграма не зможа падключыцца.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Без гэтага дазволу Byteward не зможа падключыцца і сінхранізавацца з вашым серверам. Вы можаце ўключыць гэта ў наладах прылады.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward можа прапаноўваць вашы паролі і іншыя ўліковыя даныя пры ўваходзе ў праграмы і на вэб-сайты.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

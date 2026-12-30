@@ -70,6 +70,7 @@ fun AddEditSendContent(
     shouldHideEmailAddressToggle: Boolean,
     isNewSend: Boolean,
     isShared: Boolean,
+    isPremiumTrialActive: Boolean,
     addSendHandlers: AddEditSendHandlers,
     permissionsManager: PermissionsManager,
     modifier: Modifier = Modifier,
@@ -179,6 +180,7 @@ fun AddEditSendContent(
             isEnabled = !policyDisablesSend && enforcedWhoCanAccess == null,
             isExistingPasswordLocked = state.common.hasPassword,
             isSendsRestrictedByPolicy = policyDisablesSend,
+            isPremiumTrialActive = isPremiumTrialActive,
             modifier = Modifier
                 .testTag("SendAuthTypeChooser")
                 .fillMaxWidth()
@@ -243,7 +245,7 @@ private fun ColumnScope.TextTypeContent(
 ) {
     Spacer(modifier = Modifier.height(height = 8.dp))
     BitwardenTextField(
-        label = stringResource(id = BitwardenString.text_to_share),
+        label = stringResource(id = BitwardenString.text_to_share_required),
         readOnly = policyDisablesSend,
         value = textType.input,
         singleLine = false,

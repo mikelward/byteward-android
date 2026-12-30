@@ -1,10 +1,14 @@
 package com.x8bit.bitwarden.ui.vault.feature.vault
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
@@ -38,6 +43,7 @@ import com.bitwarden.ui.util.assertRemovalConfirmationDialogIsDisplayed
 import com.bitwarden.ui.util.assertScrollableNodeDoesNotExist
 import com.bitwarden.ui.util.assertSwitcherIsDisplayed
 import com.bitwarden.ui.util.assertSwitcherIsNotDisplayed
+import com.bitwarden.ui.util.isBottomSheet
 import com.bitwarden.ui.util.onNodeWithTextAfterScroll
 import com.bitwarden.ui.util.performAccountClick
 import com.bitwarden.ui.util.performAccountIconClick
@@ -48,6 +54,8 @@ import com.bitwarden.ui.util.performLogoutAccountClick
 import com.bitwarden.ui.util.performRemoveAccountClick
 import com.bitwarden.ui.util.performYesDialogButtonClick
 import com.bitwarden.vault.CipherType
+import com.x8bit.bitwarden.data.autofill.model.AutofillPromptStatus
+import com.x8bit.bitwarden.data.autofill.model.browser.BrowserPackage
 import com.x8bit.bitwarden.data.billing.model.PremiumCard
 import com.x8bit.bitwarden.data.platform.repository.model.VaultSection
 import com.x8bit.bitwarden.ui.platform.base.BitwardenComposeTest
@@ -83,7 +91,10 @@ class VaultScreenTest : BitwardenComposeTest() {
     private var onNavigateToAboutCalled = false
     private var onNavigateToAutofillCalled = false
     private var onNavigateToPlanCalled = false
+    private var onNavigateToPremiumTrialCalled = false
     private var onNavigateToImportLoginsCalled = false
+    private var onNavigateToSetupAutofillCalled = false
+    private var onNavigateToSetupBrowserAutofillCalled = false
     private var onNavigateToVaultAddItemScreenCalled = false
     private var onNavigateToVaultItemRoute: VaultUnlockedGraph.VaultItemRoute? = null
     private var onNavigateToVaultEditItemArgs: VaultUnlockedGraph.VaultAddEditRoute? = null
@@ -120,6 +131,10 @@ class VaultScreenTest : BitwardenComposeTest() {
                 onNavigateToVerificationCodeScreen = { onNavigateToVerificationCodeScreen = true },
                 onNavigateToSearchVault = { onNavigateToSearchScreen = true },
                 onNavigateToImportLogins = { onNavigateToImportLoginsCalled = true },
+                onNavigateToSetupAutofill = { onNavigateToSetupAutofillCalled = true },
+                onNavigateToSetupBrowserAutofill = {
+                    onNavigateToSetupBrowserAutofillCalled = true
+                },
                 onNavigateToAddFolderScreen = { folderName ->
                     onNavigateToAddFolderCalled = true
                     onNavigateToAddFolderParentFolderName = folderName
@@ -127,6 +142,7 @@ class VaultScreenTest : BitwardenComposeTest() {
                 onNavigateToAboutScreen = { onNavigateToAboutCalled = true },
                 onNavigateToAutofillScreen = { onNavigateToAutofillCalled = true },
                 onNavigateToPlan = { onNavigateToPlanCalled = true },
+                onNavigateToPremiumTrial = { onNavigateToPremiumTrialCalled = true },
             )
         }
     }
@@ -1085,6 +1101,7 @@ class VaultScreenTest : BitwardenComposeTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
             )
         }
@@ -1791,6 +1808,149 @@ class VaultScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `SetUpAutofill action card should display when autofill is off`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        composeTestRule.onNodeWithText(text = "Set up autofill").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(
+                text = "Byteward can suggest your passwords and other credentials when you " +
+                    "sign in to apps and websites.",
+            )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(text = "Turn on autofill").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text = "Don’t remind me again").assertIsDisplayed()
+    }
+
+    @Test
+    fun `SetUpAutofill action card CTA click should send ActionCardClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        composeTestRule.onNodeWithText(text = "Turn on autofill").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(
+                VaultAction.ActionCardClick(VaultState.ActionCardState.SetUpAutofill),
+            )
+        }
+    }
+
+    @Test
+    fun `SetUpAutofill action card opt out click should send AutofillActionCardOptOutClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        composeTestRule.onNodeWithText(text = "Don’t remind me again").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(VaultAction.AutofillActionCardOptOutClick)
+        }
+    }
+
+    @Test
+    fun `SetUpAutofill action card dismiss click should send DismissActionCardClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        composeTestRule.onNodeWithContentDescription(label = "Close").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(
+                VaultAction.DismissActionCardClick(VaultState.ActionCardState.SetUpAutofill),
+            )
+        }
+    }
+
+    @Test
+    fun `TurnOnBrowserAutofill action card should display the default browser name`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.BRAVE_RELEASE,
+            ),
+        )
+
+        composeTestRule.onNodeWithText(text = "Turn on autofill in Brave").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(
+                text = "Brave needs one more setting before Byteward can fill your passwords.",
+            )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(text = "Turn on in Brave").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text = "Don’t remind me again").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TurnOnBrowserAutofill action card CTA click should send ActionCardClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            ),
+        )
+
+        composeTestRule.onNodeWithText(text = "Turn on in Chrome").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(
+                VaultAction.ActionCardClick(
+                    VaultState.ActionCardState.TurnOnBrowserAutofill(
+                        browserPackage = BrowserPackage.CHROME_STABLE,
+                    ),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `TurnOnBrowserAutofill action card opt out click should send OptOutClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            ),
+        )
+
+        composeTestRule.onNodeWithText(text = "Don’t remind me again").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(VaultAction.AutofillActionCardOptOutClick)
+        }
+    }
+
+    @Test
+    fun `TurnOnBrowserAutofill action card dismiss click should send DismissActionCardClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+            autofillPromptStatus = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            ),
+        )
+
+        composeTestRule.onNodeWithContentDescription(label = "Close").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(
+                VaultAction.DismissActionCardClick(
+                    VaultState.ActionCardState.TurnOnBrowserAutofill(
+                        browserPackage = BrowserPackage.CHROME_STABLE,
+                    ),
+                ),
+            )
+        }
+    }
+
+    @Test
     fun `UpgradePremium action card should display when eligible`() {
         mutableStateFlow.value = DEFAULT_STATE.copy(
             premiumCard = PremiumCard.UPGRADE,
@@ -1843,6 +2003,78 @@ class VaultScreenTest : BitwardenComposeTest() {
                 VaultAction.DismissActionCardClick(VaultState.ActionCardState.UpgradePremium),
             )
         }
+    }
+
+    @Test
+    fun `Premium trial row should display its title and subtitle above the vault content`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            premiumTrialRow = VaultState.PremiumTrialRow(
+                title = "Premium trial".asText(),
+                subtitle = "30 days left".asText(),
+            ),
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+        )
+
+        val trialRowBottom = composeTestRule
+            .onNodeWithText(text = "Premium trial")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+            .bottom
+        composeTestRule
+            .onNodeWithText(text = "30 days left")
+            .assertIsDisplayed()
+        val firstSectionTop = composeTestRule
+            .onNodeWithText(text = "TYPES")
+            .getUnclippedBoundsInRoot()
+            .top
+        assertTrue(trialRowBottom <= firstSectionTop)
+    }
+
+    @Test
+    fun `Premium trial row should not be displayed when the vault has no items`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            premiumTrialRow = VaultState.PremiumTrialRow(
+                title = "Premium trial".asText(),
+                subtitle = "1 day left".asText(),
+            ),
+            viewState = VaultState.ViewState.NoItems,
+        )
+
+        composeTestRule
+            .onNodeWithText(text = "Premium trial")
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithText(text = "1 day left")
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `Premium trial row should not be displayed when there is none`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            premiumTrialRow = null,
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+        )
+
+        composeTestRule
+            .onNodeWithText(text = "Premium trial")
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `Premium trial row click should send PremiumTrialRowClick`() {
+        mutableStateFlow.value = DEFAULT_STATE.copy(
+            premiumTrialRow = VaultState.PremiumTrialRow(
+                title = "Premium trial".asText(),
+                subtitle = "30 days left".asText(),
+            ),
+            viewState = DEFAULT_CONTENT_VIEW_STATE,
+        )
+
+        composeTestRule
+            .onNodeWithText(text = "Premium trial")
+            .performClick()
+
+        verify(exactly = 1) { viewModel.trySendAction(VaultAction.PremiumTrialRowClick) }
     }
 
     @Test
@@ -2518,6 +2750,133 @@ class VaultScreenTest : BitwardenComposeTest() {
         }
     }
 
+    @Suppress("MaxLineLength")
+    @Test
+    fun `archive row should show its count and that Archive is included in the trial during an active trial`() {
+        val rowText = "Archive"
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    archivedItemsCount = 7,
+                    archiveSubText = BitwardenString.included_in_your_trial.asText(),
+                    isPremiumTrialActive = true,
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTextAfterScroll(rowText)
+            .assert(hasText("Included in your trial"))
+            .assert(hasText("7"))
+    }
+
+    @Test
+    fun `archive row should show its count and no trial label without an active trial`() {
+        val rowText = "Archive"
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    archivedItemsCount = 7,
+                    isPremiumTrialActive = false,
+                ),
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTextAfterScroll(rowText)
+            .assertTextEquals(rowText, "7")
+        composeTestRule
+            .onAllNodesWithText(text = "Included in your trial")
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `vault item options should mark Archive as included in the trial during an active trial`() {
+        val itemText = "Test Item"
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    favoriteItems = listOf(createTrialLabelVaultItem(name = itemText)),
+                    isPremiumTrialActive = true,
+                ),
+            )
+        }
+
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(itemText))
+        composeTestRule
+            .onNodeWithText(text = itemText)
+            .onChildren()
+            .filterToOne(hasContentDescription(value = "More options"))
+            .performClick()
+
+        composeTestRule
+            .onAllNodesWithText(text = "Included in your trial")
+            .filter(hasAnyAncestor(isDialog()))
+            .assertCountEquals(1)
+        composeTestRule
+            .onNodeWithContentDescription(label = "Archive, Included in your trial")
+            .assert(hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(label = "View")
+            .assert(hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `no folder item options should mark Archive as included in the trial during an active trial`() {
+        val itemText = "Test Item"
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    noFolderItems = listOf(createTrialLabelVaultItem(name = itemText)),
+                    isPremiumTrialActive = true,
+                ),
+            )
+        }
+
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(itemText))
+        composeTestRule
+            .onNodeWithText(text = itemText)
+            .onChildren()
+            .filterToOne(hasContentDescription(value = "More options"))
+            .performSemanticsAction(SemanticsActions.OnClick)
+
+        composeTestRule
+            .onNodeWithContentDescription(label = "Archive, Included in your trial")
+            .assert(hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `vault item options should not mark Archive as included in the trial without a trial`() {
+        val itemText = "Test Item"
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    favoriteItems = listOf(createTrialLabelVaultItem(name = itemText)),
+                    isPremiumTrialActive = false,
+                ),
+            )
+        }
+
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(itemText))
+        composeTestRule
+            .onNodeWithText(text = itemText)
+            .onChildren()
+            .filterToOne(hasContentDescription(value = "More options"))
+            .performClick()
+
+        composeTestRule
+            .onNodeWithContentDescription(label = "Archive")
+            .assert(hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        composeTestRule
+            .onAllNodesWithText(text = "Included in your trial")
+            .assertCountEquals(0)
+    }
+
     @Test
     fun `trash count should update according to state`() {
         val rowText = "Trash"
@@ -2603,7 +2962,9 @@ class VaultScreenTest : BitwardenComposeTest() {
 
         verify {
             viewModel.trySendAction(
-                VaultAction.ActionCardClick(VaultState.ActionCardState.ImportItems),
+                VaultAction.ActionCardClick(
+                    VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+                ),
             )
         }
     }
@@ -2622,8 +2983,128 @@ class VaultScreenTest : BitwardenComposeTest() {
             .performClick()
         verify {
             viewModel.trySendAction(
-                VaultAction.DismissActionCardClick(VaultState.ActionCardState.ImportItems),
+                VaultAction.DismissActionCardClick(
+                    VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+                ),
             )
+        }
+    }
+
+    @Test
+    fun `import action card should show the trial copy when the trial is active`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = VaultState.ViewState.NoItems,
+                showImportActionCard = true,
+            )
+        }
+        val trialSubtitle =
+            "Add logins, IDs, cards, and other items to get started using Premium features."
+        val defaultSubtitle = "Use a computer to import logins from an existing password manager"
+        composeTestRule.onNodeWithText(defaultSubtitle).assertIsDisplayed()
+        composeTestRule.onNodeWithText(trialSubtitle).assertDoesNotExist()
+
+        mutableStateFlow.update { it.copy(isPremiumTrialActive = true) }
+
+        composeTestRule.onNodeWithText("Import saved logins").assertIsDisplayed()
+        composeTestRule.onNodeWithText(trialSubtitle).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Get started").performClick()
+        verify {
+            viewModel.trySendAction(
+                VaultAction.ActionCardClick(
+                    VaultState.ActionCardState.ImportItems(isPremiumTrialActive = true),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `trial welcome bottom sheet should show based on state`() {
+        val headline = "Welcome to your free Bitwarden vault"
+        composeTestRule.onNodeWithText(headline).assertDoesNotExist()
+
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE,
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            )
+        }
+
+        composeTestRule
+            .onNodeWithText(headline)
+            .assert(hasAnyAncestor(isBottomSheet))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(
+                "We’ve unlocked Premium for your first 30 days. No card needed. After that, " +
+                    "you’ll switch to the Free plan and can upgrade anytime to keep using " +
+                    "Premium features.",
+            )
+            .assertIsDisplayed()
+        listOf(
+            "Breeze through 2FA with built-in codes",
+            "Keep documents safe and encrypted",
+            "Share files securely with anyone using Send",
+            "Archive items you don’t need without deleting them",
+        ).forEach {
+            composeTestRule.onNodeWithText(it).assert(hasAnyAncestor(isBottomSheet))
+        }
+
+        mutableStateFlow.update { it.copy(shouldShowPremiumTrialWelcome = false) }
+
+        composeTestRule.onNodeWithText(headline).assertDoesNotExist()
+    }
+
+    @Test
+    fun `trial welcome bottom sheet should not show while a dialog is showing`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE,
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+                dialog = VaultState.DialogState.Syncing,
+            )
+        }
+
+        composeTestRule.onNodeWithText("Welcome to your free Bitwarden vault").assertDoesNotExist()
+    }
+
+    @Test
+    fun `trial welcome bottom sheet should describe the trial length from state`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE,
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 14,
+            )
+        }
+
+        composeTestRule
+            .onNodeWithText(text = "your first 14 days", substring = true)
+            .assert(hasAnyAncestor(isBottomSheet))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `trial welcome Continue click should send PremiumTrialWelcomeDismiss action`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE,
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            )
+        }
+
+        composeTestRule
+            .onAllNodesWithText("Continue")
+            .filterToOne(hasAnyAncestor(isBottomSheet))
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        dispatcher.advanceTimeByAndRunCurrent(1000L)
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(VaultAction.PremiumTrialWelcomeDismiss)
         }
     }
 
@@ -2631,6 +3112,18 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `when NavigateToImportLogins is sent, it should call onNavigateToImportLogins`() {
         mutableEventFlow.tryEmit(VaultEvent.NavigateToImportLogins)
         assertTrue(onNavigateToImportLoginsCalled)
+    }
+
+    @Test
+    fun `when NavigateToSetupAutofill is sent, it should call onNavigateToSetupAutofill`() {
+        mutableEventFlow.tryEmit(VaultEvent.NavigateToSetupAutofill)
+        assertTrue(onNavigateToSetupAutofillCalled)
+    }
+
+    @Test
+    fun `when NavigateToSetupBrowserAutofill is sent, it should call its callback`() {
+        mutableEventFlow.tryEmit(VaultEvent.NavigateToSetupBrowserAutofill)
+        assertTrue(onNavigateToSetupBrowserAutofillCalled)
     }
 
     @Test
@@ -2649,6 +3142,12 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `when NavigateToUpgradePremium is sent, it should call onNavigateToPlan`() {
         mutableEventFlow.tryEmit(VaultEvent.NavigateToUpgradePremium)
         assertTrue(onNavigateToPlanCalled)
+    }
+
+    @Test
+    fun `when NavigateToPremiumTrial is sent, it should call onNavigateToPremiumTrial`() {
+        mutableEventFlow.tryEmit(VaultEvent.NavigateToPremiumTrial)
+        assertTrue(onNavigateToPremiumTrialCalled)
     }
 
     @Test
@@ -3068,6 +3567,8 @@ private val DEFAULT_STATE: VaultState = VaultState(
     ),
     viewState = VaultState.ViewState.Loading,
     isPremium = false,
+    isPremiumTrialActive = false,
+    premiumTrialRow = null,
     isPullToRefreshSettingEnabled = false,
     baseIconUrl = Environment.Prod.Us.baseIconUrl,
     isIconLoadingDisabled = false,
@@ -3106,4 +3607,22 @@ private val DEFAULT_CONTENT_VIEW_STATE: VaultState.ViewState.Content = VaultStat
     showBankAccountGroup = false,
     showLicenseGroup = false,
     showPassportGroup = false,
+    isPremiumTrialActive = false,
 )
+
+private fun createTrialLabelVaultItem(name: String): VaultState.ViewState.VaultItem.Login =
+    VaultState.ViewState.VaultItem.Login(
+        id = "12345",
+        name = name.asText(),
+        username = "Bitwarden".asText(),
+        overflowOptions = persistentListOf(
+            ListingItemOverflowAction.VaultAction.ViewClick(
+                cipherId = "12345",
+                cipherType = CipherType.LOGIN,
+                requiresPasswordReprompt = false,
+            ),
+            ListingItemOverflowAction.VaultAction.ArchiveClick(cipherId = "12345"),
+        ),
+        shouldShowMasterPasswordReprompt = false,
+        hasDecryptionError = false,
+    )

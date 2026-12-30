@@ -8,6 +8,7 @@ import com.bitwarden.core.data.manager.dispatcher.FakeDispatcherManager
 import com.bitwarden.core.data.repository.model.DataState
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
 import com.bitwarden.data.repository.model.Environment
+import com.bitwarden.network.model.SendAccessTypeJson
 import com.bitwarden.policies.Policy
 import com.bitwarden.policies.PolicyType
 import com.bitwarden.send.SendType
@@ -37,6 +38,7 @@ import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManagerImpl
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
+import com.x8bit.bitwarden.data.platform.manager.model.EffectiveSendPolicy
 import com.x8bit.bitwarden.data.platform.manager.model.FirstTimeState
 import com.x8bit.bitwarden.data.platform.manager.model.OrganizationEvent
 import com.x8bit.bitwarden.data.platform.manager.model.SpecialCircumstance
@@ -119,7 +121,10 @@ class SearchViewModelTest : BaseViewModelTest() {
 
     private val mutableActivePoliciesFlow: MutableStateFlow<List<Policy>> =
         MutableStateFlow(emptyList())
+    private val mutableEffectiveSendPolicyFlow = MutableStateFlow(DEFAULT_EFFECTIVE_SEND_POLICY)
     private val policyManager: PolicyManager = mockk<PolicyManager> {
+        every { getEffectiveSendPolicy() } answers { mutableEffectiveSendPolicyFlow.value }
+        every { getEffectiveSendPolicyFlow() } returns mutableEffectiveSendPolicyFlow
         every {
             getActivePolicies(type = PolicyType.ORGANIZATION_DATA_OWNERSHIP)
         } returns emptyList()
@@ -192,6 +197,30 @@ class SearchViewModelTest : BaseViewModelTest() {
         val state = DEFAULT_STATE.copy(searchType = SearchTypeData.Sends.All)
         val viewModel = createViewModel(initialState = state)
         assertEquals(state, viewModel.stateFlow.value)
+    }
+
+    @Test
+    fun `initial state should be correct when UserState is not present`() {
+        mutableUserStateFlow.value = null
+        val viewModel = createViewModel()
+        assertEquals(
+            DEFAULT_STATE.copy(isPremium = false, hasMasterPassword = true),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `initial state should be correct for Sends when UserState is not present`() {
+        mutableUserStateFlow.value = null
+        val viewModel = createViewModel(searchType = SearchTypeData.Sends.All)
+        assertEquals(
+            DEFAULT_STATE.copy(
+                searchType = SearchTypeData.Sends.All,
+                isPremium = false,
+                hasMasterPassword = true,
+            ),
+            viewModel.stateFlow.value,
+        )
     }
 
     @Test
@@ -1784,6 +1813,51 @@ class SearchViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `SendPolicyUpdateReceive should update state and re-derive the view state`() =
+        runTest {
+            val sends = listOf(createMockSendView(number = 1))
+            val expectedViewState = mockk<SearchState.ViewState.Content>()
+            every {
+                sends.filterAndOrganize(searchTypeData = SearchTypeData.Sends.All, searchTerm = "")
+            } returns sends
+            every {
+                sends.toViewState(
+                    searchTerm = "",
+                    baseWebSendUrl = "https://send.bitwarden.com/#",
+                    policyDisablesRemovePassword = true,
+                    clock = clock,
+                )
+            } returns expectedViewState
+            val initialState = DEFAULT_STATE.copy(searchType = SearchTypeData.Sends.All)
+            val viewModel = createViewModel(initialState = initialState)
+            mutableVaultDataStateFlow.tryEmit(
+                value = DataState.Loaded(
+                    data = VaultData(
+                        decryptCipherListResult = createMockDecryptCipherListResult(
+                            number = 1,
+                            successes = emptyList(),
+                        ),
+                        folderViewList = emptyList(),
+                        collectionViewList = emptyList(),
+                        sendViewList = sends,
+                    ),
+                ),
+            )
+
+            mutableEffectiveSendPolicyFlow.value = DEFAULT_EFFECTIVE_SEND_POLICY.copy(
+                whoCanAccess = SendAccessTypeJson.PASSWORD_PROTECTED,
+            )
+
+            assertEquals(
+                initialState.copy(
+                    policyDisablesRemovePassword = true,
+                    viewState = expectedViewState,
+                ),
+                viewModel.stateFlow.value,
+            )
+        }
+
+    @Test
     fun `vaultDataStateFlow Loaded with empty items should update ViewState to Empty`() = runTest {
         val dataState = DataState.Loaded(
             data = VaultData(
@@ -2195,6 +2269,20 @@ class SearchViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `initial state should set isPremiumTrialActive from the active account`() = runTest {
+        mutableUserStateFlow.value = DEFAULT_USER_STATE.copy(
+            accounts = DEFAULT_USER_STATE.accounts.map { it.copy(isPremiumTrialActive = true) },
+        )
+
+        val viewModel = createViewModel()
+
+        assertEquals(
+            DEFAULT_STATE.copy(isPremiumTrialActive = true),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
     fun `SnackbarDataReceive should update emit ShowSnackbar`() = runTest {
         val viewModel = createViewModel()
         val snackbarData = BitwardenSnackbarData(message = "Test".asText())
@@ -2256,9 +2344,10 @@ class SearchViewModelTest : BaseViewModelTest() {
     @Suppress("CyclomaticComplexMethod")
     private fun createViewModel(
         initialState: SearchState? = null,
+        searchType: SearchTypeData? = initialState?.searchType,
     ): SearchViewModel = SearchViewModel(
         route = VaultUnlockedGraph.SearchRoute(
-            searchType = when (val searchType = initialState?.searchType) {
+            searchType = when (searchType) {
                 SearchTypeData.Sends.All -> SearchType.Sends.All
                 SearchTypeData.Sends.Files -> SearchType.Sends.Files
                 SearchTypeData.Sends.Texts -> SearchType.Sends.Texts
@@ -2380,7 +2469,9 @@ private val DEFAULT_STATE: SearchState = SearchState(
     totpData = null,
     autofillSelectionData = null,
     isPremium = true,
+    isPremiumTrialActive = false,
     restrictItemTypesPolicyOrgIds = persistentListOf(),
+    policyDisablesRemovePassword = false,
 )
 
 private val DEFAULT_ACCOUNT = UserState.Account(
@@ -2428,3 +2519,12 @@ private val INITIAL_STATE_FOR_AUTOFILL =
         ),
         autofillSelectionData = AUTOFILL_SELECTION_DATA,
     )
+
+private val DEFAULT_EFFECTIVE_SEND_POLICY = EffectiveSendPolicy(
+    allowedDomains = null,
+    allowedSendTypes = null,
+    deletionHours = null,
+    disableHideEmail = false,
+    disableSend = false,
+    whoCanAccess = null,
+)

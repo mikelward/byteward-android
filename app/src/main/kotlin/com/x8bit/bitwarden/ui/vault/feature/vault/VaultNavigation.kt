@@ -22,10 +22,13 @@ fun EntryProviderScope<VaultGraph>.vaultDestination(
     onNavigateToSearchVault: (searchType: SearchType.Vault) -> Unit,
     onDimBottomNavBarRequest: (shouldDim: Boolean) -> Unit,
     onNavigateToImportLogins: () -> Unit,
+    onNavigateToSetupAutofill: () -> Unit,
+    onNavigateToSetupBrowserAutofill: () -> Unit,
     onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit,
     onNavigateToAboutScreen: () -> Unit,
     onNavigateToAutofillScreen: () -> Unit,
     onNavigateToPlan: () -> Unit,
+    onNavigateToPremiumTrial: () -> Unit,
 ) {
     rootPushEntry<VaultGraph.VaultRoute> {
         VaultScreen(
@@ -37,10 +40,13 @@ fun EntryProviderScope<VaultGraph>.vaultDestination(
             onNavigateToSearchVault = onNavigateToSearchVault,
             onDimBottomNavBarRequest = onDimBottomNavBarRequest,
             onNavigateToImportLogins = onNavigateToImportLogins,
+            onNavigateToSetupAutofill = onNavigateToSetupAutofill,
+            onNavigateToSetupBrowserAutofill = onNavigateToSetupBrowserAutofill,
             onNavigateToAddFolderScreen = onNavigateToAddFolderScreen,
             onNavigateToAboutScreen = onNavigateToAboutScreen,
             onNavigateToAutofillScreen = onNavigateToAutofillScreen,
             onNavigateToPlan = onNavigateToPlan,
+            onNavigateToPremiumTrial = onNavigateToPremiumTrial,
         )
     }
 }

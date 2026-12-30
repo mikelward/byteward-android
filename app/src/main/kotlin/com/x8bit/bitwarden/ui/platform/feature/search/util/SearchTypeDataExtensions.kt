@@ -346,6 +346,7 @@ private fun SendView.matchedSearch(searchTerm: String): SortPriority? {
 fun List<SendView>.toViewState(
     searchTerm: String,
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): SearchState.ViewState =
     when {
@@ -354,6 +355,7 @@ fun List<SendView>.toViewState(
             SearchState.ViewState.Content(
                 displayItems = toDisplayItemList(
                     baseWebSendUrl = baseWebSendUrl,
+                    policyDisablesRemovePassword = policyDisablesRemovePassword,
                     clock = clock,
                 ),
             )
@@ -368,12 +370,14 @@ fun List<SendView>.toViewState(
 
 private fun List<SendView>.toDisplayItemList(
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): ImmutableList<SearchState.DisplayItem> =
     this
         .map {
             it.toDisplayItem(
                 baseWebSendUrl = baseWebSendUrl,
+                policyDisablesRemovePassword = policyDisablesRemovePassword,
                 clock = clock,
             )
         }
@@ -382,6 +386,7 @@ private fun List<SendView>.toDisplayItemList(
 
 private fun SendView.toDisplayItem(
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): SearchState.DisplayItem =
     SearchState.DisplayItem(
@@ -402,7 +407,10 @@ private fun SendView.toDisplayItem(
             },
         ),
         extraIconList = toLabelIcons(clock = clock),
-        overflowOptions = toOverflowActions(baseWebSendUrl = baseWebSendUrl),
+        overflowOptions = toOverflowActions(
+            baseWebSendUrl = baseWebSendUrl,
+            policyDisablesRemovePassword = policyDisablesRemovePassword,
+        ),
         overflowTestTag = "SendOptionsButton",
         totpCode = null,
         autofillSelectionOptions = persistentListOf(),

@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">तपाईं एउटा ब्राउजर प्रयोग गर्दै हुनुहुन्छ जसलाई Byteward लाई तपाईंका पासवर्डहरू स्वत: भरण गर्न विशेष अनुमतिहरू आवश्यक पर्छ।</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">तपाईं ब्राउजरहरू प्रयोग गर्दै हुनुहुन्छ जसलाई Byteward लाई तपाईंका पासवर्डहरू स्वत: भरण गर्न विशेष अनुमतिहरू आवश्यक पर्छ।</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">तपाईं एउटा ब्राउजर प्रयोग गर्दै हुनुहुन्छ जसलाई Byteward लाई तपाईंका पासवर्डहरू स्वत: भरण गर्न विशेष अनुमतिहरू आवश्यक पर्छ। तल आफ्नो मनपर्ने स्वत: भरण एकीकरण सक्षम गर्नुहोस्।</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">तपाईं ब्राउजरहरू प्रयोग गर्दै हुनुहुन्छ जसलाई Byteward लाई तपाईंका पासवर्डहरू स्वत: भरण गर्न विशेष अनुमतिहरू आवश्यक पर्छ। जारी राख्न आफ्ना सबै स्थापित ब्राउजरहरूको लागि स्वत: भरण सक्षम गर्नुहोस्।</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">अब तपाईं Byteward ले प्रदान गर्ने सबै अन्वेषण गर्न सक्नुहुन्छ र आफ्ना पासवर्डहरू सुरक्षित रूपमा प्रबन्ध गर्न सुरु गर्न सक्नुहुन्छ।</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">प्रणाली प्रमाणपत्र प्रयोग गर्नु Byteward सँग प्रमाणपत्र भण्डारण गर्नु भन्दा कम सुरक्षित छ। जारी राख्दा यदि एउटा पहिले नै स्थापना भएको छ भने उपलब्ध प्रणाली प्रमाणपत्रहरूको सूची प्रदर्शन गरिनेछ।</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">यो रङ योजनाले तपाईंको हालको वालपेपरको आधारमा Byteward मा स्वचालित रूपमा प्रणाली रङहरू लागू गर्छ। यी रङहरूले सबै पहुँच दिशानिर्देशहरू पूरा नगर्न सक्छन्।</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward ले यो फाइल डिक्रिप्ट गर्न सकेन, त्यसैले पूर्वावलोकन प्रदर्शन गर्न सकिँदैन।</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward लाई आफ्नो सर्भरसँग सिङ्क गर्न स्थानीय नेटवर्क पहुँच चाहिन्छ। यो अनुमति बिना, एप जडान गर्न सक्षम हुने छैन।</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">यो अनुमति बिना, Byteward जडान गर्न र आफ्नो सर्भरसँग सिङ्क गर्न सक्षम हुने छैन। तपाईं यसलाई आफ्नो यन्त्र सेटिङ्समा सक्षम गर्न सक्नुहुन्छ।</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">तपाईं एप र वेबसाइटहरूमा साइन इन गर्दा Byteward ले तपाईंका पासवर्डहरू र अन्य प्रमाणहरू सुझाव दिन सक्छ।</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

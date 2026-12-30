@@ -5,6 +5,7 @@ import android.os.Parcelable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bitwarden.collections.CollectionView
+import com.bitwarden.core.data.manager.model.FlagKey
 import com.bitwarden.core.data.repository.model.DataState
 import com.bitwarden.core.data.repository.util.combineDataStates
 import com.bitwarden.core.data.repository.util.mapNullable
@@ -17,7 +18,6 @@ import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
-import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
@@ -30,6 +30,7 @@ import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
+import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
 import com.x8bit.bitwarden.data.platform.manager.model.OrganizationEvent
@@ -104,6 +105,7 @@ class VaultItemViewModel @AssistedInject constructor(
     private val settingsRepository: SettingsRepository,
     private val snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
     private val premiumStateManager: PremiumStateManager,
+    private val featureFlagManager: FeatureFlagManager,
 ) : BaseViewModel<VaultItemState, VaultItemEvent, VaultItemAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE] ?: VaultItemState(
@@ -114,6 +116,11 @@ class VaultItemViewModel @AssistedInject constructor(
         baseIconUrl = environmentRepository.environment.baseIconUrl,
         isIconLoadingDisabled = settingsRepository.isIconLoadingDisabled,
         hasPremium = authRepository.userStateFlow.value?.activeAccount?.isPremium == true,
+        isPremiumTrialActive = authRepository
+            .userStateFlow
+            .value
+            ?.activeAccount
+            ?.isPremiumTrialActive == true,
     ),
 ) {
     /**
@@ -170,7 +177,9 @@ class VaultItemViewModel @AssistedInject constructor(
                 folderState = folderState,
             )
         }
-            .map { combinedFlowData ->
+            .combine(
+                featureFlagManager.getFeatureFlagFlow(key = FlagKey.DesktopAutoType),
+            ) { combinedFlowData, _ ->
                 val cipherViewState = combinedFlowData.cipherViewState
                 val userState = combinedFlowData.userState
                 val authCodeState = combinedFlowData.authCodeState
@@ -252,12 +261,7 @@ class VaultItemViewModel @AssistedInject constructor(
                             val relatedLocations = persistentListOfNotNull(
                                 organizationName?.let { VaultItemLocation.Organization(it) },
                                 *collections
-                                    .map {
-                                        VaultItemLocation.Collection(
-                                            name = it,
-                                            icon = BitwardenDrawable.ic_shared_folder,
-                                        )
-                                    }
+                                    .map { VaultItemLocation.Collection(it) }
                                     .toTypedArray(),
                                 folderName?.let { VaultItemLocation.Folder(it) },
                             )
@@ -1486,6 +1490,7 @@ class VaultItemViewModel @AssistedInject constructor(
                 mutableStateFlow.update {
                     it.copy(
                         hasPremium = userState.activeAccount.isPremium,
+                        isPremiumTrialActive = userState.activeAccount.isPremiumTrialActive,
                         viewState = vaultDataState.toViewStateOrError(
                             account = userState.activeAccount,
                             errorText = BitwardenString.generic_error_message.asText(),
@@ -1498,6 +1503,7 @@ class VaultItemViewModel @AssistedInject constructor(
                 mutableStateFlow.update {
                     it.copy(
                         hasPremium = userState.activeAccount.isPremium,
+                        isPremiumTrialActive = userState.activeAccount.isPremiumTrialActive,
                         viewState = vaultDataState.toViewStateOrError(
                             account = userState.activeAccount,
                             errorText = BitwardenString.generic_error_message.asText(),
@@ -1510,6 +1516,7 @@ class VaultItemViewModel @AssistedInject constructor(
                 mutableStateFlow.update {
                     it.copy(
                         hasPremium = userState.activeAccount.isPremium,
+                        isPremiumTrialActive = userState.activeAccount.isPremiumTrialActive,
                         viewState = VaultItemState.ViewState.Loading,
                     )
                 }
@@ -1519,6 +1526,7 @@ class VaultItemViewModel @AssistedInject constructor(
                 mutableStateFlow.update {
                     it.copy(
                         hasPremium = userState.activeAccount.isPremium,
+                        isPremiumTrialActive = userState.activeAccount.isPremiumTrialActive,
                         viewState = vaultDataState.toViewStateOrError(
                             account = userState.activeAccount,
                             errorText = BitwardenString.internet_connection_required_title
@@ -1536,6 +1544,7 @@ class VaultItemViewModel @AssistedInject constructor(
                 mutableStateFlow.update {
                     it.copy(
                         hasPremium = userState.activeAccount.isPremium,
+                        isPremiumTrialActive = userState.activeAccount.isPremiumTrialActive,
                         viewState = vaultDataState.toViewStateOrError(
                             account = userState.activeAccount,
                             errorText = BitwardenString.generic_error_message.asText(),
@@ -1565,6 +1574,9 @@ class VaultItemViewModel @AssistedInject constructor(
             relatedLocations = this.data?.relatedLocations.orEmpty().toImmutableList(),
             hasOrganizations = this.data?.hasOrganizations == true,
             isInAppUpgradeAvailable = premiumStateManager.isInAppUpgradeAvailable(),
+            isDesktopAutoTypeEnabled = featureFlagManager.getFeatureFlag(
+                key = FlagKey.DesktopAutoType,
+            ),
         )
         ?: VaultItemState.ViewState.Error(message = errorText)
 
@@ -1853,6 +1865,7 @@ data class VaultItemState(
     val baseIconUrl: String,
     val isIconLoadingDisabled: Boolean,
     val hasPremium: Boolean,
+    val isPremiumTrialActive: Boolean,
 ) : Parcelable {
 
     /**
@@ -2118,6 +2131,8 @@ data class VaultItemState(
                  * @property isPremiumUser Indicates if the user has subscribed to a Premium
                  * account.
                  * @property canViewTotpCode Indicates if the user can view an associated TOTP code.
+                 * @property isTotpProvidedByOrganization Indicates if the item's organization
+                 * provides the TOTP code.
                  * @property fido2CredentialCreationDateText Optional creation date and time of the
                  * FIDO2 credential associated with the login item.
                  *
@@ -2132,11 +2147,12 @@ data class VaultItemState(
                 data class Login(
                     val username: String?,
                     val passwordData: PasswordData?,
-                    val uris: List<UriData>,
+                    val uris: ImmutableList<UriData>,
                     val passwordRevisionDate: Text?,
                     val totpCodeItemData: TotpCodeItemData?,
                     val isPremiumUser: Boolean,
                     val canViewTotpCode: Boolean,
+                    val isTotpProvidedByOrganization: Boolean,
                     val fido2CredentialCreationDateText: Text?,
                 ) : ItemType() {
 
@@ -2165,15 +2181,30 @@ data class VaultItemState(
                     ) : Parcelable
 
                     /**
-                     * A wrapper for URI data, including the [uri] itself and whether it is
-                     * copyable and launch-able.
+                     * A wrapper for the data of a login URI.
                      */
-                    @Parcelize
-                    data class UriData(
-                        val uri: String,
-                        val isCopyable: Boolean,
-                        val isLaunchable: Boolean,
-                    ) : Parcelable
+                    sealed class UriData : Parcelable {
+                        /**
+                         * A website (or mobile app) URI, including the [uri] itself and whether
+                         * it is copyable and launch-able.
+                         */
+                        @Parcelize
+                        data class Website(
+                            val uri: String,
+                            val isCopyable: Boolean,
+                            val isLaunchable: Boolean,
+                        ) : UriData()
+
+                        /**
+                         * A desktop app URI, such as an Autotype pairing, which is read-only and
+                         * cannot be copied or launched.
+                         */
+                        @Parcelize
+                        data class DesktopApp(
+                            val appName: Text,
+                            val isValid: Boolean,
+                        ) : UriData()
+                    }
                 }
 
                 /**

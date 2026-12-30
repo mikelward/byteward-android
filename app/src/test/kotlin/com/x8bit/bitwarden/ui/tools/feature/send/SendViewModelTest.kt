@@ -6,6 +6,7 @@ import com.bitwarden.core.data.repository.model.DataState
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
 import com.bitwarden.data.repository.model.Environment
 import com.bitwarden.data.repository.util.baseWebSendUrl
+import com.bitwarden.network.model.SendAccessTypeJson
 import com.bitwarden.network.model.SendTypeJson
 import com.bitwarden.ui.platform.base.BaseViewModelTest
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
@@ -302,19 +303,44 @@ class SendViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `UpgradeToPremiumClick clears dialog and emits NavigateToPlanModal`() = runTest {
-        val state = DEFAULT_STATE.copy(
-            dialogState = SendState.DialogState.FileTypeRequiresPremium(
-                isInAppUpgradeAvailable = true,
-            ),
-        )
-        val viewModel = createViewModel(state = state)
-        viewModel.eventFlow.test {
-            viewModel.trySendAction(SendAction.UpgradeToPremiumClick)
-            assertEquals(SendEvent.NavigateToPlanModal, awaitItem())
+    fun `UpgradeToPremiumClick with in-app upgrade available should emit NavigateToPlanModal`() =
+        runTest {
+            every { premiumStateManager.isInAppUpgradeAvailable() } returns true
+            val state = DEFAULT_STATE.copy(
+                dialogState = SendState.DialogState.FileTypeRequiresPremium(
+                    isInAppUpgradeAvailable = true,
+                ),
+            )
+            val viewModel = createViewModel(state = state)
+            viewModel.eventFlow.test {
+                viewModel.trySendAction(SendAction.UpgradeToPremiumClick)
+                assertEquals(SendEvent.NavigateToPlanModal, awaitItem())
+            }
+            assertEquals(state.copy(dialogState = null), viewModel.stateFlow.value)
         }
-        assertEquals(state.copy(dialogState = null), viewModel.stateFlow.value)
-    }
+
+    @Test
+    fun `UpgradeToPremiumClick without in-app upgrade should emit NavigateToUrl to web vault`() =
+        runTest {
+            every { premiumStateManager.isInAppUpgradeAvailable() } returns false
+            val url = "https://vault.bitwarden.com/#/settings/subscription/premium" +
+                "?callToAction=upgradeToPremium"
+            every { premiumStateManager.webVaultUpgradeToPremiumUrl } returns url
+            val state = DEFAULT_STATE.copy(
+                dialogState = SendState.DialogState.FileTypeRequiresPremium(
+                    isInAppUpgradeAvailable = false,
+                ),
+            )
+            val viewModel = createViewModel(state = state)
+            viewModel.eventFlow.test {
+                viewModel.trySendAction(SendAction.UpgradeToPremiumClick)
+                assertEquals(
+                    SendEvent.NavigateToUrl(url = url),
+                    awaitItem(),
+                )
+            }
+            assertEquals(state.copy(dialogState = null), viewModel.stateFlow.value)
+        }
 
     @Test
     fun `AddSendSelected with file type should emit NavigateNewSend`() = runTest {
@@ -706,7 +732,12 @@ class SendViewModelTest : BaseViewModelTest() {
             val viewModel = createViewModel(state = DEFAULT_STATE.copy(dialogState = dialogState))
             val viewState = mockk<SendState.ViewState.Content>()
             val sendData = mockk<SendData> {
-                every { toViewState(Environment.Prod.Us.baseWebSendUrl) } returns viewState
+                every {
+                    toViewState(
+                        baseWebSendUrl = Environment.Prod.Us.baseWebSendUrl,
+                        policyDisablesRemovePassword = false,
+                    )
+                } returns viewState
             }
 
             viewModel.eventFlow.test {
@@ -732,7 +763,12 @@ class SendViewModelTest : BaseViewModelTest() {
         val viewModel = createViewModel(state = DEFAULT_STATE.copy(dialogState = dialogState))
         val viewState = mockk<SendState.ViewState.Content>()
         val sendData = mockk<SendData> {
-            every { toViewState(Environment.Prod.Us.baseWebSendUrl) } returns viewState
+            every {
+                toViewState(
+                    baseWebSendUrl = Environment.Prod.Us.baseWebSendUrl,
+                    policyDisablesRemovePassword = false,
+                )
+            } returns viewState
         }
 
         viewModel.eventFlow.test {
@@ -784,12 +820,52 @@ class SendViewModelTest : BaseViewModelTest() {
         }
 
     @Test
+    fun `send policy update should rebuild the view state`() {
+        val viewState = mockk<SendState.ViewState.Content>()
+        val restrictedViewState = mockk<SendState.ViewState.Content>()
+        val sendData = mockk<SendData> {
+            every {
+                toViewState(
+                    baseWebSendUrl = Environment.Prod.Us.baseWebSendUrl,
+                    policyDisablesRemovePassword = false,
+                )
+            } returns viewState
+            every {
+                toViewState(
+                    baseWebSendUrl = Environment.Prod.Us.baseWebSendUrl,
+                    policyDisablesRemovePassword = true,
+                )
+            } returns restrictedViewState
+        }
+        mutableSendDataFlow.value = DataState.Loaded(sendData)
+        val viewModel = createViewModel()
+        assertEquals(DEFAULT_STATE.copy(viewState = viewState), viewModel.stateFlow.value)
+
+        mutableEffectiveSendPolicyFlow.value = DEFAULT_EFFECTIVE_SEND_POLICY.copy(
+            whoCanAccess = SendAccessTypeJson.PASSWORD_PROTECTED,
+        )
+
+        assertEquals(
+            DEFAULT_STATE.copy(
+                viewState = restrictedViewState,
+                policyDisablesRemovePassword = true,
+            ),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
     fun `VaultRepository SendData Pending should update view state`() {
         val dialogState = SendState.DialogState.Loading(BitwardenString.syncing.asText())
         val viewModel = createViewModel(state = DEFAULT_STATE.copy(dialogState = dialogState))
         val viewState = mockk<SendState.ViewState.Content>()
         val sendData = mockk<SendData> {
-            every { toViewState(Environment.Prod.Us.baseWebSendUrl) } returns viewState
+            every {
+                toViewState(
+                    baseWebSendUrl = Environment.Prod.Us.baseWebSendUrl,
+                    policyDisablesRemovePassword = false,
+                )
+            } returns viewState
         }
 
         mutableSendDataFlow.value = DataState.Pending(sendData)
@@ -875,6 +951,22 @@ class SendViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `UserStateReceive should update isPremiumTrialActive from the active account`() =
+        runTest {
+            val viewModel = createViewModel()
+            viewModel.stateFlow.test {
+                assertEquals(DEFAULT_STATE, awaitItem())
+
+                mutableUserStateFlow.value = DEFAULT_USER_STATE.copy(
+                    accounts = DEFAULT_USER_STATE.accounts.map {
+                        it.copy(isPremiumTrialActive = true)
+                    },
+                )
+                assertEquals(DEFAULT_STATE.copy(isPremiumTrialActive = true), awaitItem())
+            }
+        }
+
+    @Test
     fun `Upgraded to Premium card eligibility flow updates state`() = runTest {
         val viewModel = createViewModel()
         viewModel.stateFlow.test {
@@ -942,10 +1034,12 @@ private val DEFAULT_STATE: SendState = SendState(
     viewState = SendState.ViewState.Loading,
     dialogState = null,
     isPullToRefreshSettingEnabled = false,
+    policyDisablesRemovePassword = false,
     policyDisablesSend = false,
     singleAllowedSendType = null,
     isRefreshing = false,
     isPremiumUser = false,
+    isPremiumTrialActive = false,
 )
 
 private val DEFAULT_EFFECTIVE_SEND_POLICY = EffectiveSendPolicy(

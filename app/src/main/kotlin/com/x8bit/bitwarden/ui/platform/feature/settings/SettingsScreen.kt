@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -43,7 +42,6 @@ import com.bitwarden.ui.util.asText
  * Displays the settings screen.
  */
 @Suppress("LongMethod")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
@@ -132,8 +130,11 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(height = 12.dp))
             }
             state.settingRows.forEachIndexed { index, settingEntry ->
+                val isPlanRow = settingEntry == Settings.PLAN
                 BitwardenPushRow(
-                    text = settingEntry.text(),
+                    text = if (isPlanRow) state.planRow.text() else settingEntry.text(),
+                    description = state.planRow.description?.takeIf { isPlanRow }?.invoke(),
+                    descriptionColor = BitwardenTheme.colorScheme.accent.foregroundPrimaryStrong,
                     onClick = {
                         viewModel.trySendAction(SettingsAction.SettingsClick(settingEntry))
                     },

@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">คุณกำลังใช้เบราว์เซอร์ที่ต้องใช้สิทธิ์พิเศษเพื่อให้ Byteward ป้อนรหัสผ่านอัตโนมัติได้</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">คุณกำลังใช้เบราว์เซอร์ที่ต้องใช้สิทธิ์พิเศษเพื่อให้  Byteward ป้อนรหัสผ่านอัตโนมัติได้</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">คุณกำลังใช้เบราว์เซอร์ที่ต้องใช้สิทธิ์พิเศษเพื่อให้ Byteward ป้อนรหัสผ่านอัตโนมัติได้ เปิดใช้งานการรวมการป้อนอัตโนมัติที่คุณต้องการด้านล่าง</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">คุณกำลังใช้เบราว์เซอร์ที่ต้องใช้สิทธิ์พิเศษเพื่อให้ Byteward ป้อนรหัสผ่านอัตโนมัติได้ เปิดใช้งานการป้อนอัตโนมัติสำหรับเบราว์เซอร์ที่ติดตั้งทั้งหมดเพื่อดำเนินการต่อ</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">ตอนนี้คุณสามารถสำรวจทุกสิ่งที่ Byteward มีให้และเริ่มจัดการรหัสผ่านของคุณอย่างปลอดภัย</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">การใช้ใบรับรองระบบมีความปลอดภัยน้อยกว่าการจัดเก็บใบรับรองไว้กับ Byteward การดำเนินการต่อจะแสดงรายการใบรับรองระบบที่มีอยู่หากมีการติดตั้งไว้แล้ว</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">รูปแบบสีนี้จะใช้สีของระบบกับ Byteward โดยอัตโนมัติตามวอลเปเปอร์ปัจจุบันของคุณ สีเหล่านี้อาจไม่ตรงตามหลักเกณฑ์การเข้าถึงทั้งหมด</string>
@@ -36,5 +36,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward ไม่สามารถถอดรหัสไฟล์นี้ได้ จึงไม่สามารถแสดงตัวอย่างได้</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward ต้องการการเข้าถึงเครือข่ายท้องถิ่นเพื่อซิงค์กับเซิร์ฟเวอร์ของคุณ หากไม่มีสิทธิ์นี้ แอปจะไม่สามารถเชื่อมต่อได้</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">หากไม่มีสิทธิ์นี้ Byteward จะไม่สามารถเชื่อมต่อและซิงค์กับเซิร์ฟเวอร์ของคุณได้ คุณสามารถเปิดใช้งานได้ในการตั้งค่าอุปกรณ์ของคุณ</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward สามารถแนะนำรหัสผ่านและข้อมูลประจำตัวอื่นๆ ของคุณเมื่อคุณลงชื่อเข้าใช้แอปและเว็บไซต์</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

@@ -1,5 +1,4 @@
 package com.x8bit.bitwarden.data.billing.manager
-
 import app.cash.turbine.test
 import com.bitwarden.core.data.manager.dispatcher.FakeDispatcherManager
 import com.bitwarden.core.data.manager.model.FlagKey
@@ -39,12 +38,12 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
 @Suppress("LargeClass")
 class PremiumStateManagerTest {
-
     private val fixedClock: Clock = Clock.fixed(
         Instant.parse(FIXED_DATETIME),
         ZoneOffset.UTC,
@@ -94,7 +93,10 @@ class PremiumStateManagerTest {
         every { premiumStatusChangedFlow } returns mutablePremiumStatusChangedFlow
     }
 
-    private fun createManager(): PremiumStateManagerImpl = PremiumStateManagerImpl(
+    private fun createManager(
+        clock: Clock = fixedClock,
+        dispatcherManager: FakeDispatcherManager = this.dispatcherManager,
+    ): PremiumStateManagerImpl = PremiumStateManagerImpl(
         authDiskSource = fakeAuthDiskSource,
         billingRepository = billingRepository,
         settingsDiskSource = fakeSettingsDiskSource,
@@ -102,7 +104,7 @@ class PremiumStateManagerTest {
         featureFlagManager = featureFlagManager,
         environmentRepository = fakeEnvironmentRepository,
         pushManager = pushManager,
-        clock = fixedClock,
+        clock = clock,
         dispatcherManager = dispatcherManager,
     )
 
@@ -351,6 +353,28 @@ class PremiumStateManagerTest {
         mutableIsInAppBillingSupportedFlow.value = false
         val manager = createManager()
         assertFalse(manager.isInAppUpgradeAvailable())
+    }
+
+    @Test
+    fun `webVaultUpgradeToPremiumUrl should use the US web vault for the US environment`() {
+        fakeEnvironmentRepository.environment = Environment.Prod.Us
+        val manager = createManager()
+        assertEquals(
+            "https://vault.bitwarden.com/#/settings/subscription/premium" +
+                "?callToAction=upgradeToPremium",
+            manager.webVaultUpgradeToPremiumUrl,
+        )
+    }
+
+    @Test
+    fun `webVaultUpgradeToPremiumUrl should follow the current environment`() {
+        val manager = createManager()
+        fakeEnvironmentRepository.environment = Environment.Prod.Eu
+        assertEquals(
+            "https://vault.bitwarden.eu/#/settings/subscription/premium" +
+                "?callToAction=upgradeToPremium",
+            manager.webVaultUpgradeToPremiumUrl,
+        )
     }
 
     @Test
@@ -1472,6 +1496,30 @@ class PremiumStateManagerTest {
             assertEquals(PremiumCard.NONE, awaitItem())
         }
     }
+
+    @Test
+    fun `upgradeLifecycleStateFlow should stay Free for a user in a reverse Premium trial`() =
+        runTest {
+            fakeAuthDiskSource.userState = userStateJsonWith(
+                account = createAccountJson(
+                    premiumTrialEndDate = fixedClock.instant().plus(Duration.ofDays(10)),
+                ),
+            )
+            val manager = createManager()
+            manager.upgradeLifecycleStateFlow.test {
+                assertEquals(UpgradeLifecycleState.Free, awaitItem())
+            }
+        }
+
+    @Test
+    fun `isInAppUpgradeAvailableFlow should follow in-app billing support`() = runTest {
+        val manager = createManager()
+        manager.isInAppUpgradeAvailableFlow.test {
+            assertTrue(awaitItem())
+            mutableIsInAppBillingSupportedFlow.value = false
+            assertFalse(awaitItem())
+        }
+    }
 }
 
 private fun createSubscriptionInfo(
@@ -1505,7 +1553,9 @@ private fun createVaultDataWithItemCount(count: Int): VaultData = VaultData(
 )
 
 private const val ACTIVE_USER_ID = "activeUserId"
+
 private const val FIXED_DATETIME = "2023-10-27T12:00:00Z"
+
 private val DEFAULT_CREATION_DATE: Instant = Instant.parse("2023-10-01T12:00:00Z")
 
 /**
@@ -1517,6 +1567,7 @@ private fun createAccountJson(
     hasPremiumPersonally: Boolean = false,
     hasPremiumFromOrganization: Boolean = false,
     creationDate: Instant? = DEFAULT_CREATION_DATE,
+    premiumTrialEndDate: Instant? = null,
 ): AccountJson = AccountJson(
     profile = AccountJson.Profile(
         userId = userId,
@@ -1536,6 +1587,7 @@ private fun createAccountJson(
         kdfParallelism = null,
         userDecryptionOptions = null,
         creationDate = creationDate,
+        premiumTrialEndDate = premiumTrialEndDate,
     ),
     settings = AccountJson.Settings(environmentUrlData = EnvironmentUrlDataJson.DEFAULT_US),
 )

@@ -56,6 +56,10 @@ class FakeSettingsDiskSource(
     private val mutableHasUserLoggedInOrCreatedAccount =
         bufferedMutableSharedFlow<Boolean?>()
 
+    private val mutableIsAutofillBannerOptedOut = bufferedMutableSharedFlow<Boolean?>()
+
+    private val mutableAutofillBannerReshowTime = bufferedMutableSharedFlow<Instant?>()
+
     private val mutableShouldShowAddLoginCoachMarkFlow = bufferedMutableSharedFlow<Boolean?>()
 
     private val mutableShouldShowGeneratorCoachMarkFlow =
@@ -75,11 +79,13 @@ class FakeSettingsDiskSource(
     private var storedIntroducingArchiveActionCardDismissed = mutableMapOf<String, Boolean?>()
     private var storedCollapsedVaultSections = mutableMapOf<String, Set<VaultSection>?>()
     private var storedPremiumUpgradeBannerDismissed = mutableMapOf<String, Boolean?>()
+    private var storedPremiumTrialWelcomeShown = mutableMapOf<String, Boolean?>()
     private val storedVaultPolicyBannerDismissedDate = mutableMapOf<String, Instant?>()
     private val storedUpgradedToPremiumCardConsumed = mutableMapOf<String, Boolean?>()
     private val storedUpgradedToPremiumCardPending = mutableMapOf<String, Boolean?>()
     private val storedPremiumUpgradePending = mutableMapOf<String, Boolean?>()
     private val storedShouldShowPlanBadge = mutableMapOf<String, Boolean?>()
+    private val storedShouldOfferBiometricsRestore = mutableMapOf<String, Boolean?>()
     private val storedInlineAutofillEnabled = mutableMapOf<String, Boolean?>()
     private val storedFillAssistEnabled = mutableMapOf<String, Boolean?>()
     private val storedBlockedAutofillUris = mutableMapOf<String, List<String>?>()
@@ -105,6 +111,8 @@ class FakeSettingsDiskSource(
     private var storedIsDynamicColorsEnabled: Boolean? = null
     private var storedHasShownAccessibilityDisclaimer: Boolean? = null
     private var storedBrowserAutofillDialogReshowTime: Instant? = null
+    private var storedIsAutofillBannerOptedOut: Boolean? = null
+    private var storedAutofillBannerReshowTime: Instant? = null
 
     private val mutableShowAutoFillSettingBadgeFlowMap =
         mutableMapOf<String, MutableSharedFlow<Boolean?>>()
@@ -135,6 +143,9 @@ class FakeSettingsDiskSource(
     private val mutablePremiumUpgradeBannerDismissedFlow =
         mutableMapOf<String, MutableSharedFlow<Boolean?>>()
 
+    private val mutablePremiumTrialWelcomeShownFlow =
+        mutableMapOf<String, MutableSharedFlow<Boolean?>>()
+
     private val mutableVaultPolicyBannerDismissedFlow =
         mutableMapOf<String, MutableSharedFlow<Instant?>>()
 
@@ -148,6 +159,9 @@ class FakeSettingsDiskSource(
         mutableMapOf<String, MutableSharedFlow<Boolean?>>()
 
     private val mutableShouldShowPlanBadgeFlow = mutableMapOf<String, MutableSharedFlow<Boolean?>>()
+
+    private val mutableShouldOfferBiometricsRestoreFlow =
+        mutableMapOf<String, MutableSharedFlow<Boolean?>>()
 
     override var appLanguage: AppLanguage?
         get() = storedAppLanguage
@@ -258,6 +272,26 @@ class FakeSettingsDiskSource(
         set(value) {
             storedBrowserAutofillDialogReshowTime = value
         }
+
+    override var isAutofillBannerOptedOut: Boolean?
+        get() = storedIsAutofillBannerOptedOut
+        set(value) {
+            storedIsAutofillBannerOptedOut = value
+            mutableIsAutofillBannerOptedOut.tryEmit(value)
+        }
+
+    override val isAutofillBannerOptedOutFlow: Flow<Boolean?>
+        get() = mutableIsAutofillBannerOptedOut.onSubscription { emit(isAutofillBannerOptedOut) }
+
+    override var autofillBannerReshowTime: Instant?
+        get() = storedAutofillBannerReshowTime
+        set(value) {
+            storedAutofillBannerReshowTime = value
+            mutableAutofillBannerReshowTime.tryEmit(value)
+        }
+
+    override val autofillBannerReshowTimeFlow: Flow<Instant?>
+        get() = mutableAutofillBannerReshowTime.onSubscription { emit(autofillBannerReshowTime) }
 
     override fun getAccountBiometricIntegrityValidity(
         userId: String,
@@ -429,6 +463,18 @@ class FakeSettingsDiskSource(
         getMutablePremiumUpgradeBannerDismissedFlow(userId = userId).tryEmit(isDismissed)
     }
 
+    override fun getPremiumTrialWelcomeShown(userId: String): Boolean? =
+        storedPremiumTrialWelcomeShown[userId]
+
+    override fun getPremiumTrialWelcomeShownFlow(userId: String): Flow<Boolean?> =
+        getMutablePremiumTrialWelcomeShownFlow(userId = userId)
+            .onSubscription { emit(getPremiumTrialWelcomeShown(userId = userId)) }
+
+    override fun storePremiumTrialWelcomeShown(userId: String, isShown: Boolean?) {
+        storedPremiumTrialWelcomeShown[userId] = isShown
+        getMutablePremiumTrialWelcomeShownFlow(userId = userId).tryEmit(isShown)
+    }
+
     override fun getVaultPolicyBannerDismissedDate(
         userId: String,
     ): Instant? = storedVaultPolicyBannerDismissedDate[userId]
@@ -494,6 +540,19 @@ class FakeSettingsDiskSource(
     override fun getShouldShowPlanBadgeFlow(userId: String): Flow<Boolean?> =
         getMutableShouldShowPlanBadgeFlow(userId = userId)
             .onSubscription { emit(getShouldShowPlanBadge(userId = userId)) }
+
+    override fun getShouldOfferBiometricsRestore(
+        userId: String,
+    ): Boolean? = storedShouldOfferBiometricsRestore[userId]
+
+    override fun storeShouldOfferBiometricsRestore(userId: String, shouldOffer: Boolean?) {
+        storedShouldOfferBiometricsRestore[userId] = shouldOffer
+        getMutableShouldOfferBiometricsRestoreFlow(userId = userId).tryEmit(shouldOffer)
+    }
+
+    override fun getShouldOfferBiometricsRestoreFlow(userId: String): Flow<Boolean?> =
+        getMutableShouldOfferBiometricsRestoreFlow(userId = userId)
+            .onSubscription { emit(getShouldOfferBiometricsRestore(userId = userId)) }
 
     override fun getInlineAutofillEnabled(userId: String): Boolean? =
         storedInlineAutofillEnabled[userId]
@@ -672,6 +731,13 @@ class FakeSettingsDiskSource(
     }
 
     /**
+     * Asserts that the stored Premium trial welcome shown matches the [expected] one.
+     */
+    fun assertPremiumTrialWelcomeShown(userId: String, expected: Boolean?) {
+        assertEquals(expected, storedPremiumTrialWelcomeShown[userId])
+    }
+
+    /**
      * Asserts that the stored Premium upgrade banner dismissed matches the [expected] one.
      */
     fun assertPremiumUpgradeBannerDismissed(userId: String, expected: Boolean?) {
@@ -798,6 +864,13 @@ class FakeSettingsDiskSource(
             bufferedMutableSharedFlow(replay = 1)
         }
 
+    private fun getMutablePremiumTrialWelcomeShownFlow(
+        userId: String,
+    ): MutableSharedFlow<Boolean?> =
+        mutablePremiumTrialWelcomeShownFlow.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
     private fun getMutableVaultPolicyBannerDismissedFlow(
         userId: String,
     ): MutableSharedFlow<Instant?> =
@@ -830,6 +903,13 @@ class FakeSettingsDiskSource(
         userId: String,
     ): MutableSharedFlow<Boolean?> =
         mutableShouldShowPlanBadgeFlow.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
+    private fun getMutableShouldOfferBiometricsRestoreFlow(
+        userId: String,
+    ): MutableSharedFlow<Boolean?> =
+        mutableShouldOfferBiometricsRestoreFlow.getOrPut(userId) {
             bufferedMutableSharedFlow(replay = 1)
         }
 

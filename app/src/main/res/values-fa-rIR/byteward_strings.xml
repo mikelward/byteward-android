@@ -26,7 +26,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">شما از مرورگری استفاده می‌کنید که برای پر کردم خودکار کلمات عبور شما توسط Byteward به مجوزهای ویژه نیاز دارد.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">شما از مرورگرهایی استفاده می‌کنید که برای پر کردم خودکار کلمات عبور شما توسط Byteward به مجوزهای ویژه نیاز دارد.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">شما از مرورگری استفاده می‌کنید که برای پر کردن خودکار کلمات عبور شما توسط Byteward به مجوزهای ویژه نیاز دارد. ادغام پر کردن خودکار دلخواه خود را در زیر فعال کنید.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">شما از مرورگرهایی استفاده می‌کنید که Byteward برای پر کردن خودکار کلمات عبور شما به مجوزهای ویژه نیاز دارد. برای ادامه، پر کردن خودکار را برای همه مرورگرهای نصب شده خود فعال کنید.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">اکنون می‌توانید از تمامی امکانات Byteward استفاده کرده و شروع به مدیریت امن کلمات عبور خود کنید.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">استفاده از گواهی‌نامه سیستم نسبت به ذخیره گواهی‌نامه در Byteward امنیت کمتری دارد. در صورت نصب گواهی‌نامه سیستم، در ادامه لیستی از گواهی‌نامه‌های سیستم موجود نمایش داده می‌شود.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">این طرح رنگی به طور خودکار رنگ‌های سیستم را بر اساس تصویر زمینه فعلی شما به Byteward اعمال می‌کند. این رنگ‌ها ممکن است با تمام دستورالعمل‌های دسترسی مطابقت نداشته باشند.</string>
@@ -35,5 +35,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward نتوانست این پرونده را رمزگشایی کند، بنابراین پیش‌نمایش آن نمایش داده نمی‌شود.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward برای همگام‌سازی با سرور شما به دسترسی به شبکه محلی نیاز دارد. بدون این مجوز، برنامه قادر به اتصال نخواهد بود.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">بدون این اجازه، Byteward قادر به اتصال و همگام‌سازی با سرور شما نخواهد بود. می‌توانید این مورد را در تنظیمات دستگاه خود فعال کنید.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward می‌تواند هنگام ورود به برنامه‌ها و وب‌سایت‌ها، کلمات عبور و سایر اطلاعات کاربری شما را پیشنهاد دهد.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

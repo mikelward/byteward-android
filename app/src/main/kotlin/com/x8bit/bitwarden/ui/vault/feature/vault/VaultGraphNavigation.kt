@@ -22,10 +22,13 @@ fun EntryProviderScope<VaultGraph>.vaultDestinations(
     onNavigateToSearchVault: (searchType: SearchType.Vault) -> Unit,
     onDimBottomNavBarRequest: (shouldDim: Boolean) -> Unit,
     onNavigateToImportLogins: () -> Unit,
+    onNavigateToSetupAutofill: () -> Unit,
+    onNavigateToSetupBrowserAutofill: () -> Unit,
     onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit,
     onNavigateToAboutScreen: () -> Unit,
     onNavigateToAutofillScreen: () -> Unit,
     onNavigateToPlan: () -> Unit,
+    onNavigateToPremiumTrial: () -> Unit,
 ) {
     vaultDestination(
         onNavigateToVaultAddItemScreen = onNavigateToVaultAddItemScreen,
@@ -40,10 +43,13 @@ fun EntryProviderScope<VaultGraph>.vaultDestinations(
         onNavigateToSearchVault = onNavigateToSearchVault,
         onDimBottomNavBarRequest = onDimBottomNavBarRequest,
         onNavigateToImportLogins = onNavigateToImportLogins,
+        onNavigateToSetupAutofill = onNavigateToSetupAutofill,
+        onNavigateToSetupBrowserAutofill = onNavigateToSetupBrowserAutofill,
         onNavigateToAddFolderScreen = onNavigateToAddFolderScreen,
         onNavigateToAboutScreen = onNavigateToAboutScreen,
         onNavigateToAutofillScreen = onNavigateToAutofillScreen,
         onNavigateToPlan = onNavigateToPlan,
+        onNavigateToPremiumTrial = onNavigateToPremiumTrial,
     )
     vaultItemListingDestination(
         onNavigateBack = { navigationController.navigateBack() },

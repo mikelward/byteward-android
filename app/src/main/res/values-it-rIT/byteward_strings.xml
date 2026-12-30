@@ -25,7 +25,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Per attivare il riempimento automatico nel tuo browser, Byteward richiede dei permessi speciali.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Per attivare il riempimento automatico nei tuoi browser, Byteward richiede dei permessi speciali.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Per attivare il riempimento automatico nel tuo browser, Byteward richiede dei permessi speciali. Abilita la tua integrazione preferita qui sotto.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Per attivare il riempimento automatico nei tuoi browser, Byteward richiede dei permessi speciali. Abilita il riempimento automatico in tutti i tuoi browser per continuare.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Esplora tutto ciò che Byteward ha da offrire e inizia a gestire le tue credenziali di accesso in modo sicuro.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Potrai consultare una lista dei certificati di sistema, se almeno uno è disponibile. Ricorda che usare un certificato di sistema è meno sicuro rispetto al certificato memorizzato con Byteward.</string>
     <string name="trusted_by_you_learn_more">Applicazioni non riconosciute automaticamente da Byteward ma impostate come affidabili per l\'utilizzo di passkey.</string>
@@ -33,5 +33,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward non è riuscito a decrittare questo file, quindi l\'anteprima non può essere visualizzata.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward necessita dell\'accesso alla rete locale per sincronizzarsi con il tuo server. Senza questo permesso, l\'app non sarà in grado di connettersi.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Senza questo permesso, Byteward non sarà in grado di connettersi e sincronizzarsi con il tuo server. Puoi abilitarlo nelle impostazioni del dispositivo.</string>
-    <string name="weve_made_a_security_update">Abbiamo fatto un aggiornamento di sicurezza. Conferma nuovamente i tuoi dati biometrici per continuare a utilizzarli per sbloccare Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward può suggerire le tue password e altri credenziali quando entri in app e siti web.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

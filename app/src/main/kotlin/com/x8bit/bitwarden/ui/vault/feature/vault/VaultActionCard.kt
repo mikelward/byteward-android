@@ -13,6 +13,8 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.ui.platform.components.card.SetUpAutofillActionCard
+import com.x8bit.bitwarden.ui.platform.components.card.TurnOnBrowserAutofillActionCard
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 
 /**
@@ -101,10 +103,17 @@ fun VaultActionCard(
             )
         }
 
-        VaultState.ActionCardState.ImportItems -> {
+        is VaultState.ActionCardState.ImportItems -> {
             BitwardenActionCard(
                 cardTitle = stringResource(id = BitwardenString.import_saved_logins),
-                cardSubtitle = stringResource(id = BitwardenString.use_a_computer_to_import_logins),
+                cardSubtitle = if (actionCardState.isPremiumTrialActive) {
+                    stringResource(
+                        id = BitwardenString
+                            .add_logins_ids_cards_and_other_items_to_get_started_using_premium,
+                    )
+                } else {
+                    stringResource(id = BitwardenString.use_a_computer_to_import_logins)
+                },
                 actionButton = BitwardenButtonData(
                     label = BitwardenString.get_started.asText(),
                     onClick = { vaultHandlers.actionCardClick(actionCardState) },
@@ -132,6 +141,31 @@ fun VaultActionCard(
                         tint = BitwardenTheme.colorScheme.icon.secondary,
                     )
                 },
+                modifier = modifier,
+            )
+        }
+
+        VaultState.ActionCardState.SetUpAutofill -> {
+            SetUpAutofillActionCard(
+                onTurnOnClick = { vaultHandlers.actionCardClick(actionCardState) },
+                secondaryButton = BitwardenButtonData(
+                    label = BitwardenString.dont_remind_me_again.asText(),
+                    onClick = vaultHandlers.autofillActionCardOptOutClick,
+                ),
+                onDismissClick = { vaultHandlers.dismissActionCardClick(actionCardState) },
+                modifier = modifier,
+            )
+        }
+
+        is VaultState.ActionCardState.TurnOnBrowserAutofill -> {
+            TurnOnBrowserAutofillActionCard(
+                browserPackage = actionCardState.browserPackage,
+                onTurnOnClick = { vaultHandlers.actionCardClick(actionCardState) },
+                secondaryButton = BitwardenButtonData(
+                    label = BitwardenString.dont_remind_me_again.asText(),
+                    onClick = vaultHandlers.autofillActionCardOptOutClick,
+                ),
+                onDismissClick = { vaultHandlers.dismissActionCardClick(actionCardState) },
                 modifier = modifier,
             )
         }

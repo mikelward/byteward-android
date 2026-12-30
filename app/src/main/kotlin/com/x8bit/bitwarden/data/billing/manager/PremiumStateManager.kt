@@ -62,9 +62,21 @@ interface PremiumStateManager {
     val isSelfHosted: Boolean
 
     /**
+     * Emits whether the in-app upgrade flow is available. Reactive equivalent of
+     * [isInAppUpgradeAvailable].
+     */
+    val isInAppUpgradeAvailableFlow: StateFlow<Boolean>
+
+    /**
      * Returns `true` when the in-app upgrade flow is available, or `false` otherwise.
      */
     fun isInAppUpgradeAvailable(): Boolean
+
+    /**
+     * The web vault page where the active user can upgrade to Premium, for the current
+     * environment. Used when the in-app upgrade flow isn't available.
+     */
+    val webVaultUpgradeToPremiumUrl: String
 
     /**
      * Marks the Premium upgrade banner as dismissed for the current user.

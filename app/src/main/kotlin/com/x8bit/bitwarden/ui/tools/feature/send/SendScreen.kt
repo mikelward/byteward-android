@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -23,6 +22,7 @@ import com.bitwarden.ui.platform.components.appbar.BitwardenMediumTopAppBar
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenSearchActionItem
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
+import com.bitwarden.ui.platform.components.badge.premiumTrialSupportingLabelData
 import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.card.BitwardenActionCard
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
@@ -61,7 +61,6 @@ import kotlinx.collections.immutable.persistentListOf
  * UI for the send screen.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendScreen(
     onNavigateToAddEditSend: (VaultUnlockedGraph.AddEditSendRoute) -> Unit,
@@ -135,6 +134,7 @@ fun SendScreen(
 
     SendDialogs(
         dialogState = state.dialogState,
+        isPremiumTrialActive = state.isPremiumTrialActive,
         onAddSendSelected = { viewModel.trySendAction(SendAction.AddSendSelected(it)) },
         onUpgradeToPremiumClick = {
             viewModel.trySendAction(SendAction.UpgradeToPremiumClick)
@@ -240,6 +240,7 @@ fun SendScreen(
 @Composable
 private fun SendDialogs(
     dialogState: SendState.DialogState?,
+    isPremiumTrialActive: Boolean,
     onAddSendSelected: (SendItemType) -> Unit,
     onUpgradeToPremiumClick: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -260,10 +261,14 @@ private fun SendDialogs(
             title = stringResource(id = BitwardenString.type),
             onDismissRequest = onDismissRequest,
         ) {
-            SendItemType.entries.forEach {
+            val premiumTrialSupportingLabel = premiumTrialSupportingLabelData()
+            SendItemType.entries.forEach { sendItemType ->
                 BitwardenBasicDialogRow(
-                    text = it.selectionText(),
-                    onClick = { onAddSendSelected(it) },
+                    text = sendItemType.selectionText(),
+                    onClick = { onAddSendSelected(sendItemType) },
+                    supportingLabel = premiumTrialSupportingLabel.takeIf {
+                        isPremiumTrialActive && sendItemType == SendItemType.FILE
+                    },
                 )
             }
         }

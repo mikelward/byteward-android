@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Používate prehliadač, ktorý vyžaduje špeciálne povolenia na automatické vyplňovanie hesiel pomocou Byteward.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Používate prehliadače, ktoré vyžadujú špeciálne povolenia na automatické vyplňovanie hesiel pomocou Byteward.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Používate prehliadač, ktorý vyžaduje špeciálne povolenia na automatické vyplňovanie hesiel pomocou Byteward. Povoľte preferovanú integráciu automatického vyplňovania.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Používate prehliadače, ktoré vyžadujú špeciálne povolenia na automatické vyplňovanie hesiel pomocou Byteward.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">Používate prehliadač, ktorý vyžaduje špeciálne povolenia na automatické vypĺňanie hesiel pomocou Byteward. Povoľte preferovanú integráciu automatického vypĺňania.</string>
     <string name="what_bitwarden_has_to_offer">Teraz môžete preskúmať všetko, čo Byteward ponúka, a začať bezpečne spravovať svoje heslá.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Použitie systémového certifikátu je menej bezpečné ako uloženie certifikátu v Bytewarde. Pokračovaním sa zobrazí zoznam dostupných systémových certifikátov, ak je už nejaký nainštalovaný.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Táto farebná schéma automaticky aplikuje systémové farby na Byteward na základe vašej aktuálnej tapety. Tieto farby nemusia spĺňať všetky pravidlá prístupnosti.</string>
@@ -36,5 +36,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward nedokázal tento súbor dešifrovať, preto nie je možné zobraziť náhľad.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward potrebuje prístup k miestnej sieti, aby sa mohla synchronizovať s vaším serverom. Bez tohto povolenia sa aplikácia nebude môcť pripojiť.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Bez tohto povolenia sa Byteward nebude môcť pripojiť a synchronizovať s vaším serverom. Túto funkciu môžete povoliť v nastaveniach zariadenia.</string>
-    <string name="weve_made_a_security_update">Vykonali sme bezpečnostnú aktualizáciu. Potvrďte svoje biometrické údaje ešte raz, aby ste ich mohli naďalej používať na odomknutie Bytewardu.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Znova potvrďte svoje biometrické údaje, aby ste ich mohli naďalej používať na odomknutie Bytewardu.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward vám môže navrhovať heslá a ďalšie prihlasovacie údaje pri prihlasovaní do aplikácií a na webové stránky.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s vyžaduje ešte jedno nastavenie, aby Byteward mohol automaticky vyplniť vaše heslá.</string>
 </resources>

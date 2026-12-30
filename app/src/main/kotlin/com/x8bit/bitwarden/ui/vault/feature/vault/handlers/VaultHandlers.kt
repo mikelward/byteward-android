@@ -55,7 +55,10 @@ data class VaultHandlers(
     val upgradeToPremiumClick: () -> Unit,
     val dismissActionCardClick: (VaultState.ActionCardState) -> Unit,
     val actionCardClick: (VaultState.ActionCardState) -> Unit,
+    val autofillActionCardOptOutClick: () -> Unit,
     val sectionHeaderClick: (VaultSection) -> Unit,
+    val premiumTrialWelcomeDismiss: () -> Unit,
+    val premiumTrialRowClick: () -> Unit,
 ) {
     @Suppress("UndocumentedPublicClass")
     companion object {
@@ -159,8 +162,17 @@ data class VaultHandlers(
                     viewModel.trySendAction(VaultAction.DismissActionCardClick(it))
                 },
                 actionCardClick = { viewModel.trySendAction(VaultAction.ActionCardClick(it)) },
+                autofillActionCardOptOutClick = {
+                    viewModel.trySendAction(VaultAction.AutofillActionCardOptOutClick)
+                },
                 sectionHeaderClick = {
                     viewModel.trySendAction(VaultAction.SectionHeaderClick(section = it))
+                },
+                premiumTrialWelcomeDismiss = {
+                    viewModel.trySendAction(VaultAction.PremiumTrialWelcomeDismiss)
+                },
+                premiumTrialRowClick = {
+                    viewModel.trySendAction(VaultAction.PremiumTrialRowClick)
                 },
             )
     }

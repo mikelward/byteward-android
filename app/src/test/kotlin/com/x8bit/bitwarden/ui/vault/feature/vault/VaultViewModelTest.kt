@@ -16,8 +16,10 @@ import com.bitwarden.ui.platform.components.account.model.AccountSummary
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
+import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
+import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.bitwarden.vault.CipherListViewType
 import com.bitwarden.vault.CipherType
@@ -29,9 +31,14 @@ import com.x8bit.bitwarden.data.auth.repository.model.UpdateKdfMinimumsResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
 import com.x8bit.bitwarden.data.auth.repository.model.createMockOrganization
+import com.x8bit.bitwarden.data.autofill.manager.AutofillPromptManager
 import com.x8bit.bitwarden.data.autofill.manager.browser.BrowserAutofillDialogManager
+import com.x8bit.bitwarden.data.autofill.model.AutofillPromptStatus
+import com.x8bit.bitwarden.data.autofill.model.browser.BrowserPackage
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
+import com.x8bit.bitwarden.data.billing.manager.PremiumTrialManager
 import com.x8bit.bitwarden.data.billing.model.PremiumCard
+import com.x8bit.bitwarden.data.billing.model.PremiumTrialRowState
 import com.x8bit.bitwarden.data.platform.manager.CredentialExchangeRegistryManager
 import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
@@ -233,6 +240,12 @@ class VaultViewModelTest : BaseViewModelTest() {
         every { browserCount } returns 1
         every { delayDialog() } just runs
     }
+    private val mutableVaultAutofillPromptFlow = MutableStateFlow<AutofillPromptStatus?>(null)
+    private val autofillPromptManager: AutofillPromptManager = mockk {
+        every { vaultAutofillPromptFlow } returns mutableVaultAutofillPromptFlow
+        every { snoozeVaultPrompt() } just runs
+        every { optOutOfVaultPrompt() } just runs
+    }
 
     private val buildInfoManager = mockk<BuildInfoManager> {
         every { isFdroid } returns false
@@ -250,13 +263,24 @@ class VaultViewModelTest : BaseViewModelTest() {
         every { dismissBanner() } just runs
     }
     private val mutableNewItemTypesFlagFlow = MutableStateFlow(false)
+    private val mutableAutofillOffBannerFlagFlow = MutableStateFlow(true)
     private val featureFlagManager: FeatureFlagManager = mockk {
         every { getFeatureFlagFlow(FlagKey.NewItemTypes) } returns mutableNewItemTypesFlagFlow
+        every {
+            getFeatureFlagFlow(FlagKey.AutofillOffBanner)
+        } returns mutableAutofillOffBannerFlagFlow
+        every {
+            getFeatureFlag(FlagKey.AutofillOffBanner)
+        } answers { mutableAutofillOffBannerFlagFlow.value }
     }
 
     private val mutablePremiumUpgradeBannerEligibleFlow =
         MutableStateFlow(PremiumCard.NONE)
     private val mutableUpgradedToPremiumCardEligibleFlow = MutableStateFlow(false)
+    private val mutableShouldShowPremiumTrialWelcomeFlow = MutableStateFlow(false)
+    private val mutablePremiumTrialRowStateFlow =
+        MutableStateFlow<PremiumTrialRowState>(PremiumTrialRowState.None)
+    private val mutablePremiumTrialLengthDaysFlow = MutableStateFlow<Int?>(null)
     private val premiumStateManager: PremiumStateManager = mockk {
         every {
             premiumCardStateFlow
@@ -267,6 +291,14 @@ class VaultViewModelTest : BaseViewModelTest() {
         every { isInAppUpgradeAvailable() } returns false
         every { dismissPremiumUpgradeBanner() } just runs
         every { dismissUpgradedToPremiumCard() } just runs
+    }
+    private val premiumTrialManager: PremiumTrialManager = mockk {
+        every {
+            shouldShowPremiumTrialWelcomeFlow
+        } returns mutableShouldShowPremiumTrialWelcomeFlow
+        every { premiumTrialLengthDaysFlow } returns mutablePremiumTrialLengthDaysFlow
+        every { markPremiumTrialWelcomeShown() } just runs
+        every { premiumTrialRowStateFlow } returns mutablePremiumTrialRowStateFlow
     }
 
     @AfterEach
@@ -385,6 +417,94 @@ class VaultViewModelTest : BaseViewModelTest() {
         }
 
     @Test
+    fun `vaultAutofillPromptFlow updates should update the state accordingly`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.stateFlow.test {
+            assertEquals(DEFAULT_STATE, awaitItem())
+
+            mutableVaultAutofillPromptFlow.value = AutofillPromptStatus.AutofillOff
+            assertEquals(
+                DEFAULT_STATE.copy(autofillPromptStatus = AutofillPromptStatus.AutofillOff),
+                awaitItem(),
+            )
+
+            val browserOff = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            )
+            mutableVaultAutofillPromptFlow.value = browserOff
+            assertEquals(DEFAULT_STATE.copy(autofillPromptStatus = browserOff), awaitItem())
+
+            mutableVaultAutofillPromptFlow.value = null
+            assertEquals(DEFAULT_STATE, awaitItem())
+        }
+    }
+
+    @Test
+    fun `initial state should use the current vaultAutofillPromptFlow value`() {
+        mutableVaultAutofillPromptFlow.value = AutofillPromptStatus.AutofillOff
+
+        val viewModel = createViewModel()
+
+        assertEquals(
+            DEFAULT_STATE.copy(autofillPromptStatus = AutofillPromptStatus.AutofillOff),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `autofill prompt should be hidden while the AutofillOffBanner flag is off`() = runTest {
+        mutableAutofillOffBannerFlagFlow.value = false
+        mutableVaultAutofillPromptFlow.value = AutofillPromptStatus.AutofillOff
+        val viewModel = createViewModel()
+
+        viewModel.stateFlow.test {
+            assertEquals(DEFAULT_STATE, awaitItem())
+
+            mutableAutofillOffBannerFlagFlow.value = true
+            assertEquals(
+                DEFAULT_STATE.copy(autofillPromptStatus = AutofillPromptStatus.AutofillOff),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `initial state should ignore the autofill prompt while AutofillOffBanner is off`() {
+        mutableAutofillOffBannerFlagFlow.value = false
+        mutableVaultAutofillPromptFlow.value = AutofillPromptStatus.AutofillOff
+
+        val viewModel = createViewModel()
+
+        assertEquals(DEFAULT_STATE, viewModel.stateFlow.value)
+    }
+
+    @Test
+    fun `browser autofill dialog should show while the AutofillOffBanner flag is off`() = runTest {
+        mutableAutofillOffBannerFlagFlow.value = false
+        every { browserAutofillDialogManager.shouldShowDialog } returns true
+
+        val viewModel = createViewModel()
+        advanceTimeBy(1000.milliseconds)
+
+        assertEquals(
+            VaultState.DialogState.ThirdPartyBrowserAutofill(browserCount = 1),
+            viewModel.stateFlow.value.dialog,
+        )
+    }
+
+    @Test
+    fun `browser autofill dialog should not show while the AutofillOffBanner flag is on`() =
+        runTest {
+            every { browserAutofillDialogManager.shouldShowDialog } returns true
+
+            val viewModel = createViewModel()
+            advanceTimeBy(1000.milliseconds)
+
+            assertNull(viewModel.stateFlow.value.dialog)
+        }
+
+    @Test
     fun `CollapsedVaultSectionsFlow updates should update the state accordingly`() = runTest {
         val viewModel = createViewModel()
 
@@ -446,6 +566,44 @@ class VaultViewModelTest : BaseViewModelTest() {
                 settingsRepository.dismissIntroducingArchiveActionCard()
             }
         }
+
+    @Test
+    fun `DismissActionCardClick with SetUpAutofill should snooze the vault prompt`() {
+        val viewModel = createViewModel()
+
+        viewModel.trySendAction(
+            VaultAction.DismissActionCardClick(VaultState.ActionCardState.SetUpAutofill),
+        )
+
+        verify(exactly = 1) { autofillPromptManager.snoozeVaultPrompt() }
+        verify(exactly = 0) { autofillPromptManager.optOutOfVaultPrompt() }
+    }
+
+    @Test
+    fun `DismissActionCardClick with TurnOnBrowserAutofill should snooze the vault prompt`() {
+        val viewModel = createViewModel()
+
+        viewModel.trySendAction(
+            VaultAction.DismissActionCardClick(
+                VaultState.ActionCardState.TurnOnBrowserAutofill(
+                    browserPackage = BrowserPackage.CHROME_STABLE,
+                ),
+            ),
+        )
+
+        verify(exactly = 1) { autofillPromptManager.snoozeVaultPrompt() }
+        verify(exactly = 0) { autofillPromptManager.optOutOfVaultPrompt() }
+    }
+
+    @Test
+    fun `AutofillActionCardOptOutClick should opt out of the vault prompt`() {
+        val viewModel = createViewModel()
+
+        viewModel.trySendAction(VaultAction.AutofillActionCardOptOutClick)
+
+        verify(exactly = 1) { autofillPromptManager.optOutOfVaultPrompt() }
+        verify(exactly = 0) { autofillPromptManager.snoozeVaultPrompt() }
+    }
 
     @Test
     fun `PremiumUpgradeBannerEligibleFlow updates should update state`() =
@@ -547,6 +705,34 @@ class VaultViewModelTest : BaseViewModelTest() {
         assertEquals(
             VaultState.ActionCardState.UpgradePremium,
             state.actionCard,
+        )
+    }
+
+    @Test
+    fun `actionCard should not return UpgradePremium while the Premium trial row is shown`() {
+        val trialRow = VaultState.PremiumTrialRow(
+            title = BitwardenString.premium_trial.asText(),
+            subtitle = BitwardenPlurals.x_days_left.asPluralsText(quantity = 30, 30),
+        )
+        val contentState = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+            premiumCard = PremiumCard.UPGRADE,
+            premiumTrialRow = trialRow,
+        )
+        assertEquals(VaultState.ActionCardState.IntroducingArchive, contentState.actionCard)
+
+        val noItemsState = createMockVaultState(viewState = VaultState.ViewState.NoItems).copy(
+            premiumCard = PremiumCard.UPGRADE,
+            premiumTrialRow = trialRow,
+        )
+        assertEquals(
+            VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+            noItemsState.actionCard,
+        )
+
+        // Once the row is gone, the upgrade card is offered again.
+        assertEquals(
+            VaultState.ActionCardState.UpgradePremium,
+            contentState.copy(premiumTrialRow = null).actionCard,
         )
     }
 
@@ -752,6 +938,82 @@ class VaultViewModelTest : BaseViewModelTest() {
             VAULT_POLICY_BANNER_ACTION_CARD,
             state.actionCard,
         )
+    }
+
+    @Test
+    fun `actionCard should return SetUpAutofill when autofill is off`() {
+        val state = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        assertEquals(VaultState.ActionCardState.SetUpAutofill, state.actionCard)
+    }
+
+    @Test
+    fun `actionCard should return TurnOnBrowserAutofill when the browser is off`() {
+        val state = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+            autofillPromptStatus = AutofillPromptStatus.BrowserOff(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            ),
+        )
+
+        assertEquals(
+            VaultState.ActionCardState.TurnOnBrowserAutofill(
+                browserPackage = BrowserPackage.CHROME_STABLE,
+            ),
+            state.actionCard,
+        )
+    }
+
+    @Test
+    fun `actionCard should rank the autofill card above Premium and archive cards`() {
+        val state = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+            isUpgradedToPremiumCardEligible = true,
+            premiumCard = PremiumCard.UPGRADE,
+            isPremium = true,
+            isIntroducingArchiveActionCardDismissed = false,
+        )
+
+        assertEquals(VaultState.ActionCardState.SetUpAutofill, state.actionCard)
+    }
+
+    @Test
+    fun `actionCard should rank the autofill card above import on an empty vault`() {
+        val state = createMockVaultState(viewState = VaultState.ViewState.NoItems).copy(
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+            premiumCard = PremiumCard.UPGRADE,
+            showImportActionCard = true,
+        )
+
+        assertEquals(VaultState.ActionCardState.SetUpAutofill, state.actionCard)
+    }
+
+    @Test
+    fun `actionCard should rank the policy banner above the autofill card`() {
+        val contentState = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+            policyBanner = POLICY_BANNER,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+        val noItemsState = createMockVaultState(viewState = VaultState.ViewState.NoItems).copy(
+            policyBanner = POLICY_BANNER,
+            autofillPromptStatus = AutofillPromptStatus.AutofillOff,
+        )
+
+        assertEquals(VAULT_POLICY_BANNER_ACTION_CARD, contentState.actionCard)
+        assertEquals(VAULT_POLICY_BANNER_ACTION_CARD, noItemsState.actionCard)
+    }
+
+    @Test
+    fun `actionCard should skip the autofill card when there is no autofill prompt`() {
+        listOf(AutofillPromptStatus.On, null).forEach { prompt ->
+            val state = createMockVaultState(viewState = DEFAULT_CONTENT_VIEW_STATE).copy(
+                autofillPromptStatus = prompt,
+                premiumCard = PremiumCard.UPGRADE,
+            )
+
+            assertEquals(VaultState.ActionCardState.UpgradePremium, state.actionCard)
+        }
     }
 
     @Test
@@ -1552,6 +1814,7 @@ class VaultViewModelTest : BaseViewModelTest() {
         val initialState = createMockVaultState(
             viewState = vaultData.toViewState(
                 isPremium = true,
+                isPremiumTrialActive = false,
                 vaultFilterType = VaultFilterType.AllVaults,
                 isIconLoadingDisabled = viewModel.stateFlow.value.isIconLoadingDisabled,
                 baseIconUrl = viewModel.stateFlow.value.baseIconUrl,
@@ -1579,6 +1842,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                 ),
                 viewState = vaultData.toViewState(
                     isPremium = true,
+                    isPremiumTrialActive = false,
                     vaultFilterType = VaultFilterType.MyVault,
                     isIconLoadingDisabled = viewModel.stateFlow.value.isIconLoadingDisabled,
                     baseIconUrl = viewModel.stateFlow.value.baseIconUrl,
@@ -1730,6 +1994,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
             ),
             viewModel.stateFlow.value,
@@ -1765,6 +2030,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
             )
             val viewModel = createViewModel()
@@ -1911,6 +2177,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
             ),
             viewModel.stateFlow.value,
@@ -2056,6 +2323,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = VaultState.DialogState.SyncError(
                         title = BitwardenString.vault_sync_unsuccessful.asText(),
@@ -2131,6 +2399,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = VaultState.DialogState.SyncError(
                         title = BitwardenString.vault_sync_unsuccessful.asText(),
@@ -2252,6 +2521,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = null,
                 ),
@@ -2384,6 +2654,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                 ),
                 viewModel.stateFlow.value,
@@ -2666,6 +2937,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                 ),
                 viewModel.stateFlow.value,
@@ -2725,6 +2997,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
                 viewModel.stateFlow.value.viewState,
             )
@@ -2762,6 +3035,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                     showBankAccountGroup = false,
                     showLicenseGroup = false,
                     showPassportGroup = false,
+                    isPremiumTrialActive = false,
                 ),
                 viewModel.stateFlow.value.viewState,
             )
@@ -2873,6 +3147,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = VaultState.DialogState.VaultLoadCipherDecryptionError(
                         title = BitwardenString.decryption_error.asText(),
@@ -2951,6 +3226,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = null,
                 ).copy(
@@ -4214,7 +4490,9 @@ class VaultViewModelTest : BaseViewModelTest() {
     fun `DismissActionCardClick with ImportItems should call storeShowImportLogins false and storeShowImportLoginsSettingsBadge true`() {
         val viewModel = createViewModel()
         viewModel.trySendAction(
-            VaultAction.DismissActionCardClick(VaultState.ActionCardState.ImportItems),
+            VaultAction.DismissActionCardClick(
+                VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+            ),
         )
         verify(exactly = 1) {
             firstTimeActionManager.storeShowImportLogins(false)
@@ -4236,7 +4514,9 @@ class VaultViewModelTest : BaseViewModelTest() {
         )
         val viewModel = createViewModel()
         viewModel.trySendAction(
-            VaultAction.DismissActionCardClick(VaultState.ActionCardState.ImportItems),
+            VaultAction.DismissActionCardClick(
+                VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+            ),
         )
         verify(exactly = 1) {
             firstTimeActionManager.storeShowImportLoginsSettingsBadge(true)
@@ -4252,13 +4532,49 @@ class VaultViewModelTest : BaseViewModelTest() {
             val viewModel = createViewModel()
             viewModel.eventFlow.test {
                 viewModel.trySendAction(
-                    VaultAction.ActionCardClick(VaultState.ActionCardState.ImportItems),
+                    VaultAction.ActionCardClick(
+                        VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
+                    ),
                 )
                 assertEquals(VaultEvent.NavigateToImportLogins, awaitItem())
             }
             verify(exactly = 0) {
                 firstTimeActionManager.storeShowImportLogins(false)
             }
+        }
+
+    @Test
+    fun `ActionCardClick with SetUpAutofill should emit NavigateToSetupAutofill`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(
+                VaultAction.ActionCardClick(VaultState.ActionCardState.SetUpAutofill),
+            )
+            assertEquals(VaultEvent.NavigateToSetupAutofill, awaitItem())
+        }
+        // Opening the setup screen must not hide the banner (Scenario F).
+        verify(exactly = 0) { autofillPromptManager.snoozeVaultPrompt() }
+        verify(exactly = 0) { autofillPromptManager.optOutOfVaultPrompt() }
+    }
+
+    @Test
+    fun `ActionCardClick with TurnOnBrowserAutofill should emit NavigateToSetupBrowserAutofill`() =
+        runTest {
+            val viewModel = createViewModel()
+
+            viewModel.eventFlow.test {
+                viewModel.trySendAction(
+                    VaultAction.ActionCardClick(
+                        VaultState.ActionCardState.TurnOnBrowserAutofill(
+                            browserPackage = BrowserPackage.CHROME_STABLE,
+                        ),
+                    ),
+                )
+                assertEquals(VaultEvent.NavigateToSetupBrowserAutofill, awaitItem())
+            }
+            verify(exactly = 0) { autofillPromptManager.snoozeVaultPrompt() }
+            verify(exactly = 0) { autofillPromptManager.optOutOfVaultPrompt() }
         }
 
     @Suppress("MaxLineLength")
@@ -4270,9 +4586,350 @@ class VaultViewModelTest : BaseViewModelTest() {
         )
 
         assertEquals(
-            VaultState.ActionCardState.ImportItems,
+            VaultState.ActionCardState.ImportItems(isPremiumTrialActive = false),
             state.actionCard,
         )
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `actionCard should return ImportItems with trial copy when NoItems is showing and the trial is active`() {
+        val state = createMockVaultState(viewState = VaultState.ViewState.NoItems).copy(
+            premiumCard = PremiumCard.NONE,
+            showImportActionCard = true,
+            isPremiumTrialActive = true,
+        )
+
+        assertEquals(
+            VaultState.ActionCardState.ImportItems(isPremiumTrialActive = true),
+            state.actionCard,
+        )
+    }
+
+    @Test
+    fun `UserStateReceive should update isPremiumTrialActive from the active account`() =
+        runTest {
+            val viewModel = createViewModel()
+            viewModel.stateFlow.test {
+                assertEquals(DEFAULT_STATE, awaitItem())
+
+                mutableUserStateFlow.value = DEFAULT_USER_STATE.copy(
+                    accounts = DEFAULT_USER_STATE.accounts.map {
+                        it.copy(isPremiumTrialActive = true)
+                    },
+                )
+                assertEquals(DEFAULT_STATE.copy(isPremiumTrialActive = true), awaitItem())
+            }
+        }
+
+    @Test
+    fun `premiumTrialRowStateFlow updates should update the Premium trial row`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.stateFlow.test {
+            assertEquals(DEFAULT_STATE, awaitItem())
+
+            mutablePremiumTrialRowStateFlow.value = PremiumTrialRowState.Active(daysRemaining = 30)
+            assertEquals(
+                DEFAULT_STATE.copy(
+                    premiumTrialRow = VaultState.PremiumTrialRow(
+                        title = BitwardenString.premium_trial.asText(),
+                        subtitle = BitwardenPlurals.x_days_left.asPluralsText(
+                            quantity = 30,
+                            30,
+                        ),
+                    ),
+                ),
+                awaitItem(),
+            )
+
+            mutablePremiumTrialRowStateFlow.value = PremiumTrialRowState.None
+            assertEquals(DEFAULT_STATE, awaitItem())
+        }
+    }
+
+    @Test
+    fun `PremiumTrialRowClick should emit NavigateToPremiumTrial`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(VaultAction.PremiumTrialRowClick)
+            assertEquals(VaultEvent.NavigateToPremiumTrial, awaitItem())
+        }
+    }
+
+    @Test
+    fun `UserStateReceive should update the Content viewState when isPremiumTrialActive changes`() =
+        runTest {
+            val vaultData = VaultData(
+                decryptCipherListResult = createMockDecryptCipherListResult(
+                    number = 1,
+                    failures = emptyList(),
+                ),
+                collectionViewList = emptyList(),
+                folderViewList = emptyList(),
+                sendViewList = emptyList(),
+            )
+            mutableVaultDataStateFlow.value = DataState.Loaded(data = vaultData)
+            val initialViewState = vaultData.toViewState(
+                isPremium = true,
+                isPremiumTrialActive = false,
+                vaultFilterType = VaultFilterType.AllVaults,
+                isIconLoadingDisabled = false,
+                baseIconUrl = Environment.Prod.Us.baseIconUrl,
+                hasMasterPassword = true,
+                restrictItemTypesPolicyOrgIds = emptyList(),
+                validTotpIds = emptySet(),
+                isNewItemTypesEnabled = false,
+            ) as VaultState.ViewState.Content
+            val initialState = createMockVaultState(viewState = initialViewState)
+            val viewModel = createViewModel()
+            assertEquals(initialState, viewModel.stateFlow.value)
+
+            mutableUserStateFlow.value = DEFAULT_USER_STATE.copy(
+                accounts = DEFAULT_USER_STATE.accounts.map {
+                    it.copy(isPremiumTrialActive = true)
+                },
+            )
+
+            assertEquals(
+                initialState.copy(
+                    isPremiumTrialActive = true,
+                    viewState = initialViewState.copy(
+                        archiveSubText = BitwardenString.included_in_your_trial.asText(),
+                        isPremiumTrialActive = true,
+                    ),
+                ),
+                viewModel.stateFlow.value,
+            )
+
+            mutableUserStateFlow.value = DEFAULT_USER_STATE
+
+            assertEquals(initialState, viewModel.stateFlow.value)
+        }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `vaultDataStateFlow updates with items should set isPremiumTrialActive in the Content viewState`() =
+        runTest {
+            mutableUserStateFlow.value = DEFAULT_USER_STATE.copy(
+                accounts = DEFAULT_USER_STATE.accounts.map {
+                    it.copy(isPremiumTrialActive = true)
+                },
+            )
+            val vaultData = VaultData(
+                decryptCipherListResult = createMockDecryptCipherListResult(
+                    number = 1,
+                    failures = emptyList(),
+                ),
+                collectionViewList = emptyList(),
+                folderViewList = emptyList(),
+                sendViewList = emptyList(),
+            )
+            val loadingState = DEFAULT_STATE.copy(isPremiumTrialActive = true)
+            val contentState = loadingState.copy(
+                viewState = vaultData.toViewState(
+                    isPremium = true,
+                    isPremiumTrialActive = true,
+                    vaultFilterType = VaultFilterType.AllVaults,
+                    isIconLoadingDisabled = false,
+                    baseIconUrl = Environment.Prod.Us.baseIconUrl,
+                    hasMasterPassword = true,
+                    restrictItemTypesPolicyOrgIds = emptyList(),
+                    validTotpIds = emptySet(),
+                    isNewItemTypesEnabled = false,
+                ),
+            )
+            val viewModel = createViewModel()
+
+            listOf(
+                DataState.Loaded(data = vaultData) to contentState,
+                DataState.Pending(data = vaultData) to contentState,
+                DataState.NoNetwork(data = vaultData) to contentState,
+                DataState.Error(data = vaultData, error = IllegalStateException()) to
+                    contentState.copy(
+                        dialog = VaultState.DialogState.SyncError(
+                            title = BitwardenString.vault_sync_unsuccessful.asText(),
+                            message = BitwardenString.vault_sync_failed_description.asText(),
+                        ),
+                    ),
+            ).forEach { (dataState, expectedState) ->
+                mutableVaultDataStateFlow.value = DataState.Loading
+                advanceTimeBy(1000.milliseconds)
+                assertEquals(loadingState, viewModel.stateFlow.value)
+
+                mutableVaultDataStateFlow.value = dataState
+                advanceTimeBy(1000.milliseconds)
+
+                assertEquals(expectedState, viewModel.stateFlow.value)
+            }
+        }
+
+    @Test
+    fun `shouldShowPremiumTrialWelcomeFlow should show the trial welcome after the delay`() =
+        runTest {
+            emitNoItemsVaultData()
+            mutablePremiumTrialLengthDaysFlow.value = 30
+            mutableShouldShowPremiumTrialWelcomeFlow.value = true
+            val viewModel = createViewModel()
+            assertFalse(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+
+            advanceTimeBy(1000.milliseconds)
+
+            assertEquals(
+                NO_ITEMS_STATE.copy(
+                    shouldShowPremiumTrialWelcome = true,
+                    premiumTrialLengthDays = 30,
+                ),
+                viewModel.stateFlow.value,
+            )
+            assertTrue(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+
+            mutablePremiumTrialLengthDaysFlow.value = 14
+            assertEquals(
+                NO_ITEMS_STATE.copy(
+                    shouldShowPremiumTrialWelcome = true,
+                    premiumTrialLengthDays = 14,
+                ),
+                viewModel.stateFlow.value,
+            )
+
+            mutableShouldShowPremiumTrialWelcomeFlow.value = false
+            assertEquals(
+                NO_ITEMS_STATE.copy(premiumTrialLengthDays = 14),
+                viewModel.stateFlow.value,
+            )
+        }
+
+    @Test
+    fun `trial welcome should be visible once the vault has loaded with items`() = runTest {
+        mutableVaultDataStateFlow.value = DataState.Loaded(
+            data = VaultData(
+                decryptCipherListResult = createMockDecryptCipherListResult(number = 1),
+                collectionViewList = emptyList(),
+                folderViewList = emptyList(),
+                sendViewList = emptyList(),
+            ),
+        )
+        mutablePremiumTrialLengthDaysFlow.value = 30
+        mutableShouldShowPremiumTrialWelcomeFlow.value = true
+        val viewModel = createViewModel()
+
+        advanceTimeBy(1000.milliseconds)
+
+        val state = viewModel.stateFlow.value
+        assertTrue(state.viewState is VaultState.ViewState.Content)
+        assertEquals(
+            createMockVaultState(viewState = state.viewState).copy(
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            ),
+            state,
+        )
+        assertTrue(state.isPremiumTrialWelcomeVisible)
+    }
+
+    @Test
+    fun `trial welcome should not be visible while the vault is loading`() = runTest {
+        mutablePremiumTrialLengthDaysFlow.value = 30
+        mutableShouldShowPremiumTrialWelcomeFlow.value = true
+        val viewModel = createViewModel()
+
+        advanceTimeBy(1000.milliseconds)
+
+        assertEquals(
+            DEFAULT_STATE.copy(
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            ),
+            viewModel.stateFlow.value,
+        )
+        assertFalse(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+
+        emitNoItemsVaultData()
+        advanceTimeBy(1000.milliseconds)
+
+        assertEquals(
+            NO_ITEMS_STATE.copy(
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            ),
+            viewModel.stateFlow.value,
+        )
+        assertTrue(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+    }
+
+    @Test
+    fun `trial welcome should not be visible when the vault failed to load`() = runTest {
+        mutableVaultDataStateFlow.value = DataState.Error(error = IllegalStateException())
+        mutablePremiumTrialLengthDaysFlow.value = 30
+        mutableShouldShowPremiumTrialWelcomeFlow.value = true
+        val viewModel = createViewModel()
+
+        advanceTimeBy(1000.milliseconds)
+
+        assertEquals(
+            createMockVaultState(
+                viewState = VaultState.ViewState.Error(
+                    message = BitwardenString.vault_sync_failed_description.asText(),
+                ),
+            ).copy(
+                shouldShowPremiumTrialWelcome = true,
+                premiumTrialLengthDays = 30,
+            ),
+            viewModel.stateFlow.value,
+        )
+        assertFalse(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `trial welcome should wait for the browser autofill dialog and show once it is dismissed`() =
+        runTest {
+            emitNoItemsVaultData()
+            mutableAutofillOffBannerFlagFlow.value = false
+            every { browserAutofillDialogManager.shouldShowDialog } returns true
+            mutablePremiumTrialLengthDaysFlow.value = 30
+            mutableShouldShowPremiumTrialWelcomeFlow.value = true
+            val viewModel = createViewModel()
+
+            advanceTimeBy(1000.milliseconds)
+
+            assertEquals(
+                NO_ITEMS_STATE.copy(
+                    dialog = VaultState.DialogState.ThirdPartyBrowserAutofill(browserCount = 1),
+                    shouldShowPremiumTrialWelcome = true,
+                    premiumTrialLengthDays = 30,
+                ),
+                viewModel.stateFlow.value,
+            )
+            assertFalse(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+
+            viewModel.trySendAction(VaultAction.DismissThirdPartyAutofillDialogClick)
+
+            assertEquals(
+                NO_ITEMS_STATE.copy(
+                    shouldShowPremiumTrialWelcome = true,
+                    premiumTrialLengthDays = 30,
+                ),
+                viewModel.stateFlow.value,
+            )
+            assertTrue(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+        }
+
+    @Test
+    fun `PremiumTrialWelcomeDismiss should mark the welcome shown and hide it`() = runTest {
+        emitNoItemsVaultData()
+        mutablePremiumTrialLengthDaysFlow.value = 30
+        mutableShouldShowPremiumTrialWelcomeFlow.value = true
+        val viewModel = createViewModel()
+        advanceTimeBy(1000.milliseconds)
+        assertTrue(viewModel.stateFlow.value.isPremiumTrialWelcomeVisible)
+
+        viewModel.trySendAction(VaultAction.PremiumTrialWelcomeDismiss)
+
+        verify(exactly = 1) { premiumTrialManager.markPremiumTrialWelcomeShown() }
+        assertEquals(NO_ITEMS_STATE.copy(premiumTrialLengthDays = 30), viewModel.stateFlow.value)
     }
 
     @Test
@@ -4671,6 +5328,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = VaultState.DialogState.VaultLoadKdfUpdateRequired(
                         title = BitwardenString.update_your_encryption_settings.asText(),
@@ -4740,6 +5398,7 @@ class VaultViewModelTest : BaseViewModelTest() {
                         showBankAccountGroup = false,
                         showLicenseGroup = false,
                         showPassportGroup = false,
+                        isPremiumTrialActive = false,
                     ),
                     dialog = null,
                 ),
@@ -4918,6 +5577,20 @@ class VaultViewModelTest : BaseViewModelTest() {
             }
         }
 
+    private fun emitNoItemsVaultData() {
+        mutableVaultDataStateFlow.value = DataState.Loaded(
+            data = VaultData(
+                decryptCipherListResult = createMockDecryptCipherListResult(
+                    number = 1,
+                    successes = emptyList(),
+                ),
+                collectionViewList = emptyList(),
+                folderViewList = emptyList(),
+                sendViewList = emptyList(),
+            ),
+        )
+    }
+
     private fun createViewModel(): VaultViewModel =
         VaultViewModel(
             authRepository = authRepository,
@@ -4925,6 +5598,7 @@ class VaultViewModelTest : BaseViewModelTest() {
             clipboardManager = clipboardManager,
             policyManager = policyManager,
             premiumStateManager = premiumStateManager,
+            premiumTrialManager = premiumTrialManager,
             clock = clock,
             settingsRepository = settingsRepository,
             vaultRepository = vaultRepository,
@@ -4935,6 +5609,7 @@ class VaultViewModelTest : BaseViewModelTest() {
             specialCircumstanceManager = specialCircumstanceManager,
             networkConnectionManager = networkConnectionManager,
             browserAutofillDialogManager = browserAutofillDialogManager,
+            autofillPromptManager = autofillPromptManager,
             credentialExchangeRegistryManager = credentialExchangeRegistryManager,
             userNotificationPolicyManager = userNotificationPolicyManager,
             buildInfoManager = buildInfoManager,
@@ -4981,6 +5656,9 @@ private val VAULT_POLICY_BANNER_ACTION_CARD: VaultState.ActionCardState.VaultPol
 
 private val DEFAULT_STATE: VaultState =
     createMockVaultState(viewState = VaultState.ViewState.Loading)
+
+private val NO_ITEMS_STATE: VaultState =
+    createMockVaultState(viewState = VaultState.ViewState.NoItems)
 
 private val DEFAULT_FIRST_TIME_STATE = FirstTimeState(
     showImportLoginsCard = true,
@@ -5075,6 +5753,8 @@ private fun createMockVaultState(
         dialog = dialog,
         isSwitchingAccounts = false,
         isPremium = true,
+        isPremiumTrialActive = false,
+        premiumTrialRow = null,
         isPullToRefreshSettingEnabled = false,
         baseIconUrl = Environment.Prod.Us.baseIconUrl,
         isIconLoadingDisabled = false,
@@ -5114,4 +5794,5 @@ private val DEFAULT_CONTENT_VIEW_STATE = VaultState.ViewState.Content(
     showBankAccountGroup = false,
     showLicenseGroup = false,
     showPassportGroup = false,
+    isPremiumTrialActive = false,
 )

@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Rydych chi\'n defnyddio porwr sy\'n gofyn am ganiatadau arbennig i Byteward lenwi\'ch cyfrineiriau yn awtomatig.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Rydych chi\'n defnyddio porwyr sy\'n gofyn am ganiatadau arbennig i Byteward lenwi\'ch cyfrineiriau yn awtomatig.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Rydych chi\'n defnyddio porwr sy\'n gofyn am ganiatadau arbennig i Byteward lenwi\'ch cyfrineiriau yn awtomatig. Galluogwch eich integreiddio llenwi awtomatig dewisol isod.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Rydych chi\'n defnyddio porwyr sy\'n gofyn am ganiatadau arbennig i Byteward lenwi\'ch cyfrineiriau yn awtomatig. Galluogwch lenwi awtomatig ar gyfer eich holl borwyr sydd wedi\'u gosod i barhau.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Gallwch nawr archwilio popeth sydd gan Byteward i\'w gynnig a dechrau rheoli\'ch cyfrineiriau yn ddiogel.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Mae defnyddio tystysgrif system yn llai diogel na storio\'r dystysgrif gyda Byteward. Bydd parhau yn dangos rhestr o dystysgrifau system sydd ar gael os yw un eisoes wedi\'i gosod.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Mae\'r cynllun lliw hwn yn cymhwyso lliwiau system yn awtomatig i Byteward yn seiliedig ar eich papur wal presennol. Efallai na fydd y lliwiau hyn yn bodloni\'r holl ganllawiau hygyrchedd.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Ni allai Byteward ddadgryptio\'r ffeil hon, felly ni ellir dangos y rhagolwg.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Mae angen mynediad rhwydwaith lleol ar Byteward i gydamseru â\'ch gweinydd. Heb y caniatâd hwn, ni fydd yr ap yn gallu cysylltu.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Heb y caniatâd hwn, ni fydd Byteward yn gallu cysylltu a chydamseru â\'ch gweinydd. Gallwch alluogi hyn yn eich gosodiadau dyfais.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Gall Byteward awgrymu\'ch cyfrineiriau a thystlythyrau eraill pan fyddwch yn mewngofnodi i apiau a gwefannau.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

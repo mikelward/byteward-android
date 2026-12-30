@@ -387,12 +387,14 @@ fun VaultData.toViewState(
 fun List<SendView>.toViewState(
     itemListingType: VaultItemListingState.ItemListingType.Send,
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): VaultItemListingState.ViewState =
     if (isNotEmpty()) {
         VaultItemListingState.ViewState.Content(
             displayItemList = toDisplayItemList(
                 baseWebSendUrl = baseWebSendUrl,
+                policyDisablesRemovePassword = policyDisablesRemovePassword,
                 clock = clock,
             ),
             displayFolderList = emptyList(),
@@ -478,11 +480,13 @@ private fun List<CipherListView>.toDisplayItemList(
 
 private fun List<SendView>.toDisplayItemList(
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): List<VaultItemListingState.DisplayItem> =
     this.map {
         it.toDisplayItem(
             baseWebSendUrl = baseWebSendUrl,
+            policyDisablesRemovePassword = policyDisablesRemovePassword,
             clock = clock,
         )
     }
@@ -606,6 +610,7 @@ private fun CipherListView.toIconData(
 
 private fun SendView.toDisplayItem(
     baseWebSendUrl: String,
+    policyDisablesRemovePassword: Boolean,
     clock: Clock,
 ): VaultItemListingState.DisplayItem =
     VaultItemListingState.DisplayItem(
@@ -629,7 +634,10 @@ private fun SendView.toDisplayItem(
         ),
         iconTestTag = null,
         extraIconList = toLabelIcons(clock = clock),
-        overflowOptions = toOverflowActions(baseWebSendUrl = baseWebSendUrl),
+        overflowOptions = toOverflowActions(
+            baseWebSendUrl = baseWebSendUrl,
+            policyDisablesRemovePassword = policyDisablesRemovePassword,
+        ),
         optionsTestTag = "SendOptionsButton",
         isAutofill = false,
         shouldShowMasterPasswordReprompt = false,

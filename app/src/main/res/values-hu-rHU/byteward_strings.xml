@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Olyan böngészőt használunk, amely speciális engedélyeket igényel a Byteward számára a jelszavak automatikus kitöltéséhez.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Olyan böngészőket használunk, amely speciális engedélyeket igényelnek a Byteward számára a jelszavak automatikus kitöltéséhez.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Olyan böngészőt használunk, amely speciális engedélyeket igényel a Byteward számára a jelszavak automatikus kitöltéséhez. Engedélyezzük a preferált automatikus kitöltési integrációt lentebb.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Olyan böngészőket használunk, amelyek speciális engedélyeket igényelnek a Byteward számára a jelszavak automatikus kitöltéséhez. Engedélyezzük az automatikus kitöltést az összes telepített böngészőhöz a folytatásához.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Mostantól az automatikus kitöltéssel bejelentkezhetünk az alkalmazásokba és webhelyekre a mentett jelszavakkal. Most mindent felfedezhetünk, amit a Byteward kínál.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">A rendszer tanúsítvány használata kevésbé biztonságos, mint a tanúsítvány Bytewardnél történő tárolása. A folytatás megjeleníti az elérhető rendszer tanúsítványok listáját, ha már telepítve van.</string>
     <string name="trusted_by_you_learn_more">Ezek olyan alkalmazások vagy böngészők, amelyekben a Byteward alapértelmezés szerint nem bízik, de a felhasználó bízik a hozzáférési kulcs műveletek végrehajtásában.</string>
@@ -35,5 +35,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">A Byteward nem tudta visszafejteni ezt a fájlt, így az előnézet nem jeleníthető meg.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">A Bytewardnek helyi hálózati hozzáférésre van szüksége a szerverrel szinkronizáláshoz. Ezen engedély nélkül az alkalmazás nem tud csatlakozni.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Ezen engedély nélkül a Byteward nem tud csatlakozni és szinkronizálni a szerverrel. Ezt engedélyezhetjük az eszköz beállításoknál.</string>
-    <string name="weve_made_a_security_update">Biztonsági frissítés történt. Erősítsük meg újra a biometrikus adatokat, hogy továbbra is használjuk azokat a Byteward feloldásához.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">A Byteward javasolhat jelszavakat és egyéb hitelesítő adatokat az alkalmazásokba és webhelyekre bejelentkezéskor.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

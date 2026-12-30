@@ -12,7 +12,6 @@ import com.bitwarden.vault.CipherRepromptType
 import com.bitwarden.vault.CipherType
 import com.bitwarden.vault.FolderView
 import com.bitwarden.vault.LoginUriView
-import com.x8bit.bitwarden.data.autofill.util.card
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.platform.util.isActive
 import com.x8bit.bitwarden.data.vault.repository.model.VaultData
@@ -23,7 +22,6 @@ import com.x8bit.bitwarden.ui.vault.feature.util.toLabelIcons
 import com.x8bit.bitwarden.ui.vault.feature.util.toOverflowActions
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
-import com.x8bit.bitwarden.ui.vault.model.findVaultCardBrandWithNameOrNull
 import kotlinx.collections.immutable.persistentListOf
 
 private const val ANDROID_URI = "androidapp://"
@@ -38,9 +36,10 @@ private const val NO_FOLDER_ITEM_THRESHOLD: Int = 100
 /**
  * Transforms [VaultData] into [VaultState.ViewState] using the given [vaultFilterType].
  */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList")
 fun VaultData.toViewState(
     isPremium: Boolean,
+    isPremiumTrialActive: Boolean,
     hasMasterPassword: Boolean,
     isIconLoadingDisabled: Boolean,
     baseIconUrl: String,
@@ -219,14 +218,19 @@ fun VaultData.toViewState(
             trashItemsCount = allCipherViews.count { it.deletedDate != null },
             archivedItemsCount = archiveCount.takeIf { isPremium || archiveCount > 0 },
             archiveEndIcon = BitwardenDrawable.ic_locked.takeIf { !isPremium && archiveCount == 0 },
-            archiveSubText = BitwardenString
-                .premium_subscription_required
-                .asText()
-                .takeIf { !isPremium && archiveCount == 0 },
+            archiveSubText = when {
+                isPremiumTrialActive -> BitwardenString.included_in_your_trial.asText()
+                !isPremium && archiveCount == 0 -> {
+                    BitwardenString.premium_subscription_required.asText()
+                }
+
+                else -> null
+            },
             showCardGroup = cardCount != 0 || restrictItemTypesPolicyOrgIds.isEmpty(),
             showBankAccountGroup = isNewItemTypesEnabled,
             showLicenseGroup = isNewItemTypesEnabled,
             showPassportGroup = isNewItemTypesEnabled,
+            isPremiumTrialActive = isPremiumTrialActive,
         )
     }
 }
@@ -333,8 +337,7 @@ private fun CipherListView.toVaultItemOrNull(
         is CipherListViewType.Card -> VaultState.ViewState.VaultItem.Card(
             id = id,
             name = name.asText(),
-            brand = card?.brand?.findVaultCardBrandWithNameOrNull(),
-            lastFourDigits = subtitle.asText(),
+            subtitle = subtitle.asText(),
             overflowOptions = toOverflowActions(
                 hasMasterPassword = hasMasterPassword,
                 isPremiumUser = isPremiumUser,

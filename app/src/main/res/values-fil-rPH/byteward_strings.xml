@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Gumagamit ka ng browser na nangangailangan ng mga espesyal na pahintulot para ma-autofill ng Byteward ang iyong mga password.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Gumagamit ka ng mga browser na nangangailangan ng mga espesyal na pahintulot para ma-autofill ng Byteward ang iyong mga password.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Gumagamit ka ng browser na nangangailangan ng mga espesyal na pahintulot para ma-autofill ng Byteward ang iyong mga password. I-enable ang iyong gustong autofill integration sa ibaba.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Gumagamit ka ng mga browser na nangangailangan ng mga espesyal na pahintulot para ma-autofill ng Byteward ang iyong mga password. I-enable ang autofill para sa lahat ng iyong naka-install na browser upang magpatuloy.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Maaari mo na ngayong tuklasin ang lahat ng inaalok ng Byteward at simulan ang pamamahala ng iyong mga password nang secure.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Ang paggamit ng system certificate ay hindi gaanong secure kaysa sa pag-imbak ng certificate sa Byteward. Ang pagpapatuloy ay magpapakita ng listahan ng mga available na system certificate kung mayroon nang naka-install.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Ang color scheme na ito ay awtomatikong naglalapat ng mga kulay ng system sa Byteward batay sa iyong kasalukuyang wallpaper. Ang mga kulay na ito ay maaaring hindi matugunan ang lahat ng mga alituntunin sa accessibility.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Hindi ma-decrypt ng Byteward ang file na ito, kaya hindi maipapakita ang preview.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Kailangan ng Byteward ng lokal na network access upang mag-sync sa iyong server. Kung wala ang pahintulot na ito, hindi makakakonekta ang app.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Kung wala ang pahintulot na ito, hindi makakakonekta at makakapag-sync ang Byteward sa iyong server. Maaari mo itong i-enable sa mga setting ng iyong device.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Maaaring magmungkahi ang Byteward ng iyong mga password at iba pang kredensyal kapag nag-sign in ka sa mga app at website.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

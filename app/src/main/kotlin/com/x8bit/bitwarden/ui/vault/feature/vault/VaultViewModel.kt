@@ -21,10 +21,11 @@ import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
+import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
+import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
-import com.bitwarden.ui.util.concat
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.DecryptCipherListResult
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
@@ -33,10 +34,15 @@ import com.x8bit.bitwarden.data.auth.repository.model.SwitchAccountResult
 import com.x8bit.bitwarden.data.auth.repository.model.UpdateKdfMinimumsResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
+import com.x8bit.bitwarden.data.autofill.manager.AutofillPromptManager
 import com.x8bit.bitwarden.data.autofill.manager.browser.BrowserAutofillDialogManager
+import com.x8bit.bitwarden.data.autofill.model.AutofillPromptStatus
+import com.x8bit.bitwarden.data.autofill.model.browser.BrowserPackage
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
+import com.x8bit.bitwarden.data.billing.manager.PremiumTrialManager
 import com.x8bit.bitwarden.data.billing.manager.UPGRADED_TO_PREMIUM_LEARN_MORE_URL
 import com.x8bit.bitwarden.data.billing.model.PremiumCard
+import com.x8bit.bitwarden.data.billing.model.PremiumTrialRowState
 import com.x8bit.bitwarden.data.platform.manager.CredentialExchangeRegistryManager
 import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
@@ -76,10 +82,8 @@ import com.x8bit.bitwarden.ui.vault.feature.vault.util.toSnackbarData
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toVaultFilterData
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toViewState
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.vaultFilterDataIfRequired
-import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
-import com.x8bit.bitwarden.ui.vault.util.shortName
 import com.x8bit.bitwarden.ui.vault.util.toVaultItemCipherType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -89,6 +93,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -118,6 +123,7 @@ class VaultViewModel @Inject constructor(
     private val clock: Clock,
     private val policyManager: PolicyManager,
     private val premiumStateManager: PremiumStateManager,
+    private val premiumTrialManager: PremiumTrialManager,
     private val settingsRepository: SettingsRepository,
     private val vaultRepository: VaultRepository,
     private val firstTimeActionManager: FirstTimeActionManager,
@@ -125,6 +131,7 @@ class VaultViewModel @Inject constructor(
     private val specialCircumstanceManager: SpecialCircumstanceManager,
     private val networkConnectionManager: NetworkConnectionManager,
     private val browserAutofillDialogManager: BrowserAutofillDialogManager,
+    private val autofillPromptManager: AutofillPromptManager,
     private val credentialExchangeRegistryManager: CredentialExchangeRegistryManager,
     private val userNotificationPolicyManager: UserNotificationPolicyManager,
     buildInfoManager: BuildInfoManager,
@@ -156,6 +163,8 @@ class VaultViewModel @Inject constructor(
             viewState = VaultState.ViewState.Loading,
             isIconLoadingDisabled = settingsRepository.isIconLoadingDisabled,
             isPremium = activeAccount.isPremium,
+            isPremiumTrialActive = activeAccount.isPremiumTrialActive,
+            premiumTrialRow = null,
             isPullToRefreshSettingEnabled = settingsRepository.getPullToRefreshEnabledFlow().value,
             baseIconUrl = activeAccount.environment.baseIconUrl,
             hasMasterPassword = activeAccount.hasMasterPassword,
@@ -170,6 +179,10 @@ class VaultViewModel @Inject constructor(
             isIntroducingArchiveActionCardDismissed = settingsRepository
                 .getIntroducingArchiveActionCardDismissedFlow()
                 .value,
+            autofillPromptStatus = autofillPromptManager
+                .vaultAutofillPromptFlow
+                .value
+                .takeIf { featureFlagManager.getFeatureFlag(FlagKey.AutofillOffBanner) },
             validTotpIds = persistentSetOf(),
             collapsedSections = settingsRepository.collapsedVaultSections.toImmutableSet(),
             policyBanner = userNotificationPolicyManager.displayData?.let {
@@ -276,6 +289,7 @@ class VaultViewModel @Inject constructor(
             .map { VaultAction.Internal.FlightRecorderDataReceive(data = it) }
             .onEach(::sendAction)
             .launchIn(viewModelScope)
+
         settingsRepository
             .getIntroducingArchiveActionCardDismissedFlow()
             .map { VaultAction.Internal.IntroducingArchiveActionCardDismissedFlowReceive(it) }
@@ -294,6 +308,16 @@ class VaultViewModel @Inject constructor(
             .onEach(::sendAction)
             .launchIn(viewModelScope)
 
+        combine(
+            autofillPromptManager.vaultAutofillPromptFlow,
+            featureFlagManager.getFeatureFlagFlow(FlagKey.AutofillOffBanner),
+        ) { autofillPromptStatus, isAutofillOffBannerEnabled ->
+            autofillPromptStatus.takeIf { isAutofillOffBannerEnabled }
+        }
+            .map { VaultAction.Internal.AutofillPromptStatusReceive(autofillPromptStatus = it) }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
         premiumStateManager
             .premiumCardStateFlow
             .map {
@@ -309,6 +333,12 @@ class VaultViewModel @Inject constructor(
             .map {
                 VaultAction.Internal.UpgradedToPremiumCardEligibilityReceive(isEligible = it)
             }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
+        premiumTrialManager
+            .premiumTrialRowStateFlow
+            .map { VaultAction.Internal.PremiumTrialRowStateReceive(rowState = it) }
             .onEach(::sendAction)
             .launchIn(viewModelScope)
 
@@ -337,11 +367,23 @@ class VaultViewModel @Inject constructor(
                         .ThirdPartyBrowserAutofill(browserAutofillDialogManager.browserCount)
                         .takeIf {
                             vaultState.dialog == null &&
+                                !featureFlagManager.getFeatureFlag(FlagKey.AutofillOffBanner) &&
                                 browserAutofillDialogManager.shouldShowDialog
                         }
                         ?: vaultState.dialog,
                 )
             }
+            // Start listening for the trial welcome only after the browser autofill dialog has
+            // had its chance to show, so that the welcome is always the last thing shown.
+            premiumTrialManager
+                .shouldShowPremiumTrialWelcomeFlow
+                .combine(premiumTrialManager.premiumTrialLengthDaysFlow) { shouldShow, days ->
+                    VaultAction.Internal.PremiumTrialWelcomeEligibilityReceive(
+                        shouldShow = shouldShow,
+                        trialLengthDays = days,
+                    )
+                }
+                .collect { sendAction(it) }
         }
     }
 
@@ -407,9 +449,21 @@ class VaultViewModel @Inject constructor(
 
             VaultAction.UpgradeToPremiumClick -> handleUpgradeToPremiumClick()
             is VaultAction.DismissActionCardClick -> handleDismissActionCardClick(action)
+            VaultAction.AutofillActionCardOptOutClick -> handleAutofillActionCardOptOutClick()
             is VaultAction.ActionCardClick -> handleActionCardClick(action)
             is VaultAction.SectionHeaderClick -> handleSectionHeaderClick(action)
+            VaultAction.PremiumTrialWelcomeDismiss -> handlePremiumTrialWelcomeDismiss()
+            VaultAction.PremiumTrialRowClick -> handlePremiumTrialRowClick()
         }
+    }
+
+    private fun handlePremiumTrialWelcomeDismiss() {
+        premiumTrialManager.markPremiumTrialWelcomeShown()
+        mutableStateFlow.update { it.copy(shouldShowPremiumTrialWelcome = false) }
+    }
+
+    private fun handlePremiumTrialRowClick() {
+        sendEvent(VaultEvent.NavigateToPremiumTrial)
     }
 
     private fun handleSectionHeaderClick(action: VaultAction.SectionHeaderClick) {
@@ -484,7 +538,7 @@ class VaultViewModel @Inject constructor(
                 settingsRepository.dismissIntroducingArchiveActionCard()
             }
 
-            VaultState.ActionCardState.ImportItems -> {
+            is VaultState.ActionCardState.ImportItems -> {
                 firstTimeActionManager.storeShowImportLoginsSettingsBadge(showBadge = true)
                 if (!state.showImportActionCard) return
                 firstTimeActionManager.storeShowImportLogins(showImportLogins = false)
@@ -493,7 +547,17 @@ class VaultViewModel @Inject constructor(
             is VaultState.ActionCardState.VaultPolicyBanner -> {
                 userNotificationPolicyManager.dismissBanner()
             }
+
+            VaultState.ActionCardState.SetUpAutofill,
+            is VaultState.ActionCardState.TurnOnBrowserAutofill,
+                -> {
+                autofillPromptManager.snoozeVaultPrompt()
+            }
         }
+    }
+
+    private fun handleAutofillActionCardOptOutClick() {
+        autofillPromptManager.optOutOfVaultPrompt()
     }
 
     private fun handleActionCardClick(action: VaultAction.ActionCardClick) {
@@ -516,7 +580,7 @@ class VaultViewModel @Inject constructor(
                 sendEvent(VaultEvent.NavigateToItemListing(VaultItemListingType.Archive))
             }
 
-            VaultState.ActionCardState.ImportItems -> {
+            is VaultState.ActionCardState.ImportItems -> {
                 sendEvent(VaultEvent.NavigateToImportLogins)
             }
 
@@ -527,6 +591,14 @@ class VaultViewModel @Inject constructor(
                     ),
                 )
                 userNotificationPolicyManager.dismissBanner()
+            }
+
+            VaultState.ActionCardState.SetUpAutofill -> {
+                sendEvent(VaultEvent.NavigateToSetupAutofill)
+            }
+
+            is VaultState.ActionCardState.TurnOnBrowserAutofill -> {
+                sendEvent(VaultEvent.NavigateToSetupBrowserAutofill)
             }
         }
     }
@@ -1213,6 +1285,10 @@ class VaultViewModel @Inject constructor(
                 handleIntroducingArchiveActionCardDismissedFlowReceive(action)
             }
 
+            is VaultAction.Internal.AutofillPromptStatusReceive -> {
+                handleAutofillPromptStatusReceive(action)
+            }
+
             is VaultAction.Internal.CollapsedSectionsReceive -> {
                 handleCollapsedSectionsReceive(action)
             }
@@ -1223,6 +1299,14 @@ class VaultViewModel @Inject constructor(
 
             is VaultAction.Internal.UpgradedToPremiumCardEligibilityReceive -> {
                 handleUpgradedToPremiumCardEligibilityReceive(action)
+            }
+
+            is VaultAction.Internal.PremiumTrialRowStateReceive -> {
+                handlePremiumTrialRowStateReceive(action)
+            }
+
+            is VaultAction.Internal.PremiumTrialWelcomeEligibilityReceive -> {
+                handlePremiumTrialWelcomeEligibilityReceive(action)
             }
 
             is VaultAction.Internal.UserNotificationPolicyReceive -> {
@@ -1388,6 +1472,12 @@ class VaultViewModel @Inject constructor(
         }
     }
 
+    private fun handleAutofillPromptStatusReceive(
+        action: VaultAction.Internal.AutofillPromptStatusReceive,
+    ) {
+        mutableStateFlow.update { it.copy(autofillPromptStatus = action.autofillPromptStatus) }
+    }
+
     private fun handleCollapsedSectionsReceive(
         action: VaultAction.Internal.CollapsedSectionsReceive,
     ) {
@@ -1409,6 +1499,23 @@ class VaultViewModel @Inject constructor(
     ) {
         mutableStateFlow.update {
             it.copy(isUpgradedToPremiumCardEligible = action.isEligible)
+        }
+    }
+
+    private fun handlePremiumTrialRowStateReceive(
+        action: VaultAction.Internal.PremiumTrialRowStateReceive,
+    ) {
+        mutableStateFlow.update { it.copy(premiumTrialRow = action.rowState.toPremiumTrialRow()) }
+    }
+
+    private fun handlePremiumTrialWelcomeEligibilityReceive(
+        action: VaultAction.Internal.PremiumTrialWelcomeEligibilityReceive,
+    ) {
+        mutableStateFlow.update {
+            it.copy(
+                shouldShowPremiumTrialWelcome = action.shouldShow,
+                premiumTrialLengthDays = action.trialLengthDays,
+            )
         }
     }
 
@@ -1519,6 +1626,8 @@ class VaultViewModel @Inject constructor(
         val appBarTitle = vaultFilterData.toAppBarTitle()
         val previousIsPremium = state.isPremium
         val nextIsPremium = userState.activeAccount.isPremium
+        val previousIsPremiumTrialActive = state.isPremiumTrialActive
+        val nextIsPremiumTrialActive = userState.activeAccount.isPremiumTrialActive
 
         mutableStateFlow.update {
             val accountSummaries = userState.toAccountSummaries()
@@ -1530,14 +1639,17 @@ class VaultViewModel @Inject constructor(
                 accountSummaries = accountSummaries,
                 vaultFilterData = vaultFilterData,
                 isPremium = nextIsPremium,
+                isPremiumTrialActive = nextIsPremiumTrialActive,
                 showImportActionCard = firstTimeState.showImportLoginsCard,
             )
         }
 
-        // Archive UI fields (count, lock icon, "Premium required" subtext) are precomputed
-        // from isPremium when the viewState is built. Recompute when isPremium transitions
-        // so the row reflects the new entitlement immediately after upgrade.
-        if (previousIsPremium != nextIsPremium) {
+        // Archive UI fields (count, lock icon, subtext) are precomputed from isPremium and
+        // isPremiumTrialActive when the viewState is built. Recompute when either transitions
+        // so the row reflects the new entitlement immediately.
+        if (previousIsPremium != nextIsPremium ||
+            previousIsPremiumTrialActive != nextIsPremiumTrialActive
+        ) {
             updateViewState(
                 vaultData = vaultRepository.vaultDataStateFlow.value,
                 validTotpIds = state.validTotpIds,
@@ -1598,6 +1710,7 @@ class VaultViewModel @Inject constructor(
                         viewState = it.toViewState(
                             baseIconUrl = state.baseIconUrl,
                             isPremium = state.isPremium,
+                            isPremiumTrialActive = state.isPremiumTrialActive,
                             hasMasterPassword = state.hasMasterPassword,
                             vaultFilterType = vaultFilterTypeOrDefault,
                             isIconLoadingDisabled = state.isIconLoadingDisabled,
@@ -1683,6 +1796,7 @@ class VaultViewModel @Inject constructor(
                     baseIconUrl = state.baseIconUrl,
                     isIconLoadingDisabled = state.isIconLoadingDisabled,
                     isPremium = state.isPremium,
+                    isPremiumTrialActive = state.isPremiumTrialActive,
                     hasMasterPassword = state.hasMasterPassword,
                     vaultFilterType = vaultFilterTypeOrDefault,
                     restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
@@ -1742,6 +1856,7 @@ class VaultViewModel @Inject constructor(
                     baseIconUrl = state.baseIconUrl,
                     isIconLoadingDisabled = state.isIconLoadingDisabled,
                     isPremium = state.isPremium,
+                    isPremiumTrialActive = state.isPremiumTrialActive,
                     hasMasterPassword = state.hasMasterPassword,
                     vaultFilterType = vaultFilterTypeOrDefault,
                     restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
@@ -1922,14 +2037,25 @@ data class VaultState(
     val hasShownDecryptionFailureAlert: Boolean,
     val restrictItemTypesPolicyOrgIds: List<String>,
     val isIntroducingArchiveActionCardDismissed: Boolean,
+    val autofillPromptStatus: AutofillPromptStatus? = null,
     val premiumCard: PremiumCard = PremiumCard.NONE,
     val isUpgradedToPremiumCardEligible: Boolean = false,
+    val isPremiumTrialActive: Boolean,
+    val premiumTrialRow: PremiumTrialRow?,
+    val shouldShowPremiumTrialWelcome: Boolean = false,
+    val premiumTrialLengthDays: Int? = null,
     val isAwaitingKdfSync: Boolean = false,
     val validTotpIds: ImmutableSet<String>,
     val collapsedSections: ImmutableSet<VaultSection> = persistentSetOf(),
     val isNewItemTypesEnabled: Boolean = false,
     val policyBanner: PolicyBanner?,
 ) : Parcelable {
+
+    /**
+     * A user who is shown the Premium trial row is not also offered the upgrade card.
+     */
+    private val shouldShowUpgradePremiumCard: Boolean
+        get() = premiumCard == PremiumCard.UPGRADE && premiumTrialRow == null
 
     /**
      * Indicates what action card to display.
@@ -1946,9 +2072,10 @@ data class VaultState(
                             button = it.buttonText,
                         )
                     }
+                    ?: autofillActionCard
                     ?: ActionCardState.UpgradedToPremium
                         .takeIf { isUpgradedToPremiumCardEligible }
-                    ?: ActionCardState.UpgradePremium.takeIf { premiumCard == PremiumCard.UPGRADE }
+                    ?: ActionCardState.UpgradePremium.takeIf { shouldShowUpgradePremiumCard }
                     ?: ActionCardState.PremiumNeedsAttention.takeIf {
                         premiumCard == PremiumCard.NEEDS_ATTENTION
                     }
@@ -1967,16 +2094,49 @@ data class VaultState(
                             button = it.buttonText,
                         )
                     }
-                    ?: ActionCardState.UpgradePremium.takeIf { premiumCard == PremiumCard.UPGRADE }
+                    ?: autofillActionCard
+                    ?: ActionCardState.UpgradePremium.takeIf { shouldShowUpgradePremiumCard }
                     ?: ActionCardState.PremiumNeedsAttention.takeIf {
                         premiumCard == PremiumCard.NEEDS_ATTENTION
                     }
-                    ?: ActionCardState.ImportItems.takeIf { showImportActionCard }
+                    ?: ActionCardState
+                        .ImportItems(isPremiumTrialActive = isPremiumTrialActive)
+                        .takeIf { showImportActionCard }
             }
 
             is ViewState.Error,
             ViewState.Loading,
                 -> null
+        }
+
+    /**
+     * The autofill action card to display, or null if autofill needs no attention on the vault.
+     */
+    private val autofillActionCard: ActionCardState?
+        get() = when (val prompt = autofillPromptStatus) {
+            AutofillPromptStatus.AutofillOff -> ActionCardState.SetUpAutofill
+            is AutofillPromptStatus.BrowserOff -> {
+                ActionCardState.TurnOnBrowserAutofill(browserPackage = prompt.browserPackage)
+            }
+
+            AutofillPromptStatus.On,
+            null,
+                -> null
+        }
+
+    /**
+     * Whether the reverse Premium trial welcome sheet should be displayed. It waits for the vault
+     * to finish loading and for any dialog to be dismissed.
+     */
+    val isPremiumTrialWelcomeVisible: Boolean
+        get() = when (viewState) {
+            is ViewState.Content,
+            ViewState.NoItems,
+                -> shouldShowPremiumTrialWelcome && dialog == null
+
+            is ViewState.Error,
+            ViewState.Loading,
+                -> false
         }
 
     /**
@@ -2071,6 +2231,7 @@ data class VaultState(
          * @property showBankAccountGroup Is the bank account group available for display.
          * @property showLicenseGroup Is the license group available for display.
          * @property showPassportGroup Is the passport group available for display.
+         * @property isPremiumTrialActive Whether the user's Premium trial is active.
          */
         @Parcelize
         data class Content(
@@ -2096,6 +2257,7 @@ data class VaultState(
             val showBankAccountGroup: Boolean,
             val showLicenseGroup: Boolean,
             val showPassportGroup: Boolean,
+            val isPremiumTrialActive: Boolean,
         ) : ViewState() {
             override val hasFab: Boolean get() = true
             override val isPullToRefreshEnabled: Boolean get() = true
@@ -2212,8 +2374,7 @@ data class VaultState(
             /**
              * Represents a card item within the vault, storing details about a user's payment card.
              *
-             * @property brand The brand of the card, e.g., Visa, MasterCard.
-             * @property lastFourDigits The last four digits of the card number.
+             * @property subtitle The card summary from the SDK, e.g. "Visa, *4242".
              */
             @Parcelize
             data class Card(
@@ -2227,18 +2388,9 @@ data class VaultState(
                 override val overflowOptions: ImmutableList<ListingItemOverflowAction.VaultAction>,
                 override val shouldShowMasterPasswordReprompt: Boolean,
                 override val hasDecryptionError: Boolean,
-                private val brand: VaultCardBrand? = null,
-                val lastFourDigits: Text? = null,
+                val subtitle: Text? = null,
             ) : VaultItem() {
-                override val supportingLabel: Text?
-                    get() = when {
-                        brand != null && lastFourDigits != null ->
-                            brand.shortName.concat(", *".asText(), lastFourDigits)
-
-                        brand != null -> brand.shortName
-                        lastFourDigits != null -> "*".asText().concat(lastFourDigits)
-                        else -> null
-                    }
+                override val supportingLabel: Text? get() = subtitle
 
                 override val type: VaultItemCipherType get() = VaultItemCipherType.CARD
             }
@@ -2402,8 +2554,29 @@ data class VaultState(
 
         /**
          * Indicates that the import items card should be displayed.
+         *
+         * @property isPremiumTrialActive Whether the user is in a reverse Premium trial, which
+         * changes the card's copy.
          */
-        data object ImportItems : ActionCardState()
+        data class ImportItems(
+            val isPremiumTrialActive: Boolean,
+        ) : ActionCardState()
+
+        /**
+         * Indicates that Bitwarden is not the selected autofill service and the user should be
+         * prompted to set up autofill.
+         */
+        data object SetUpAutofill : ActionCardState()
+
+        /**
+         * Indicates that Bitwarden is the selected autofill service, but the default browser has
+         * third party autofill turned off.
+         *
+         * @property browserPackage The default browser that needs third party autofill turned on.
+         */
+        data class TurnOnBrowserAutofill(
+            val browserPackage: BrowserPackage,
+        ) : ActionCardState()
     }
 
     /**
@@ -2505,7 +2678,38 @@ data class VaultState(
         val message: Text,
         val buttonText: Text?,
     ) : Parcelable
+
+    /**
+     * The row at the top of the vault that tells the user about their reverse Premium trial.
+     *
+     * @property title The title of the row.
+     * @property subtitle The text beneath the title, or `null` when there is none.
+     */
+    @Parcelize
+    data class PremiumTrialRow(
+        val title: Text,
+        val subtitle: Text?,
+    ) : Parcelable
 }
+
+/**
+ * Returns the [VaultState.PremiumTrialRow] to display for this [PremiumTrialRowState], or `null`
+ * when the row is not shown.
+ */
+private fun PremiumTrialRowState.toPremiumTrialRow(): VaultState.PremiumTrialRow? =
+    when (this) {
+        is PremiumTrialRowState.Active -> {
+            VaultState.PremiumTrialRow(
+                title = BitwardenString.premium_trial.asText(),
+                subtitle = BitwardenPlurals.x_days_left.asPluralsText(
+                    quantity = daysRemaining,
+                    daysRemaining,
+                ),
+            )
+        }
+
+        PremiumTrialRowState.None -> null
+    }
 
 /**
  * Models effects for the [VaultScreen].
@@ -2564,6 +2768,16 @@ sealed class VaultEvent {
     data object NavigateToImportLogins : VaultEvent()
 
     /**
+     * Navigate to the setup autofill screen.
+     */
+    data object NavigateToSetupAutofill : VaultEvent()
+
+    /**
+     * Navigate to the setup browser autofill screen.
+     */
+    data object NavigateToSetupBrowserAutofill : VaultEvent()
+
+    /**
      * Indicates that we should prompt the user for app review.
      */
     data object PromptForAppReview : VaultEvent()
@@ -2613,6 +2827,11 @@ sealed class VaultEvent {
      * Navigate to the premium upgrade plan screen.
      */
     data object NavigateToUpgradePremium : VaultEvent()
+
+    /**
+     * Navigate to the Plan page in the Settings tab, which shows the Premium trial.
+     */
+    data object NavigateToPremiumTrial : VaultEvent()
 }
 
 /**
@@ -2853,6 +3072,11 @@ sealed class VaultAction {
     ) : VaultAction()
 
     /**
+     * User clicked "Don't remind me again" on an autofill action card.
+     */
+    data object AutofillActionCardOptOutClick : VaultAction()
+
+    /**
      * User clicked the header of the given [section] to expand or collapse it.
      */
     data class SectionHeaderClick(
@@ -2865,6 +3089,16 @@ sealed class VaultAction {
     data class ActionCardClick(
         val actionCard: VaultState.ActionCardState,
     ) : VaultAction()
+
+    /**
+     * User dismissed the reverse Premium trial welcome sheet.
+     */
+    data object PremiumTrialWelcomeDismiss : VaultAction()
+
+    /**
+     * User clicked the reverse Premium trial row.
+     */
+    data object PremiumTrialRowClick : VaultAction()
 
     /**
      * Models actions that the [VaultViewModel] itself might send.
@@ -3015,6 +3249,13 @@ sealed class VaultAction {
         ) : Internal()
 
         /**
+         * Indicates that the autofill prompt to show on the vault has been updated.
+         */
+        data class AutofillPromptStatusReceive(
+            val autofillPromptStatus: AutofillPromptStatus?,
+        ) : Internal()
+
+        /**
          * Indicates that the set of collapsed vault sections has been updated.
          */
         data class CollapsedSectionsReceive(
@@ -3033,6 +3274,22 @@ sealed class VaultAction {
          */
         data class UpgradedToPremiumCardEligibilityReceive(
             val isEligible: Boolean,
+        ) : Internal()
+
+        /**
+         * Indicates that the reverse Premium trial row state has been updated.
+         */
+        data class PremiumTrialRowStateReceive(
+            val rowState: PremiumTrialRowState,
+        ) : Internal()
+
+        /**
+         * Indicates whether the reverse Premium trial welcome should be shown, or the length of
+         * the trial it describes, has been updated.
+         */
+        data class PremiumTrialWelcomeEligibilityReceive(
+            val shouldShow: Boolean,
+            val trialLengthDays: Int?,
         ) : Internal()
     }
 }

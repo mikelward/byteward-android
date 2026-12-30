@@ -47,6 +47,15 @@ sealed class FlagKey<out T : Any> {
                 IdentityAutofill,
                 SdkPinUnlock,
                 SdkPreLogin,
+                SdkCipherOperations,
+                UpdatedOnboardingFlow,
+                AutofillImprovements,
+                AutofillOffBanner,
+                DesktopAutoType,
+                P384Passkeys,
+                P521Passkeys,
+                MlDsaPasskeys,
+                ReversePremiumTrial,
             )
         }
     }
@@ -197,6 +206,88 @@ sealed class FlagKey<out T : Any> {
      */
     data object SdkPreLogin : FlagKey<Boolean>() {
         override val keyName: String = "pm-27060-password-prelogin-from-sdk"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for performing cipher operations (create, edit,
+     * delete, restore, share, collections, and attachments) through the SDK.
+     */
+    data object SdkCipherOperations : FlagKey<Boolean>() {
+        override val keyName: String = "pm-44389-mobile-sdk-cipher-operations"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for the Update onboarding flow.
+     */
+    data object UpdatedOnboardingFlow : FlagKey<Boolean>() {
+        override val keyName: String = "pm-44455-account-setup-onboarding-on-sign-in"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for the autofill improvements: the fixes for
+     * fields that are classified wrongly (and so filled wrongly), and saving a login that is
+     * split over more than one screen.
+     */
+    data object AutofillImprovements : FlagKey<Boolean>() {
+        override val keyName: String = "pm-47903-mobile-autofill-improvements-v1"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for the autofill off banner, which prompts the
+     * user on the vault and in Settings > Autofill when autofill or browser autofill is off.
+     * When disabled, the previous flag-based autofill prompts and badges are used instead.
+     */
+    data object AutofillOffBanner : FlagKey<Boolean>() {
+        override val keyName: String = "pm-42672-autofill-off-banner"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for creating ES384 (P-384) passkeys through the
+     * SDK.
+     */
+    data object P384Passkeys : FlagKey<Boolean>() {
+        override val keyName: String = "p384-passkeys"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for creating ES512 (P-521) passkeys through the
+     * SDK.
+     */
+    data object P521Passkeys : FlagKey<Boolean>() {
+        override val keyName: String = "p521-passkeys"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for creating ML-DSA passkeys through the
+     * SDK.
+     */
+    data object MlDsaPasskeys : FlagKey<Boolean>() {
+        override val keyName: String = "ml-dsa-passkeys"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for the Desktop Auto-Type feature.
+     */
+    data object DesktopAutoType : FlagKey<Boolean>() {
+        override val keyName: String = "windows-desktop-autotype-ga"
+        override val defaultValue: Boolean = false
+    }
+
+    /**
+     * Data object holding the feature flag key for the reverse Premium trial, which gives new
+     * Free accounts Premium features for a limited time. When disabled, the app ignores the
+     * trial end date the server sends, so the user is treated as not being in a trial.
+     */
+    data object ReversePremiumTrial : FlagKey<Boolean>() {
+        override val keyName: String = "pm-35254-reverse-premium-trial"
         override val defaultValue: Boolean = false
     }
 

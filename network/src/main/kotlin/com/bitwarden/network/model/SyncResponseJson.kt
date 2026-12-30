@@ -178,6 +178,9 @@ data class SyncResponseJson(
      * @property securityStamp The secure stamp of the profile (nullable).
      * @property providers A list of providers associated with the profile (nullable).
      * @property creationDate The creation date of the account.
+     * @property premiumTrialEndDate When the account's reverse Premium trial ends or ended
+     * (nullable). The server keeps sending it after the trial has ended and stops once the user
+     * buys Premium.
      */
     @Serializable
     data class Profile(
@@ -248,6 +251,10 @@ data class SyncResponseJson(
         @SerialName("creationDate")
         @Contextual
         val creationDate: Instant,
+
+        @SerialName("premiumTrialEndDate")
+        @Contextual
+        val premiumTrialEndDate: Instant?,
     ) {
         /**
          * A list of organizations associated with the profile (nullable).
@@ -973,6 +980,8 @@ data class SyncResponseJson(
          * @property uri The URI (nullable).
          * @property username The username (nullable).
          * @property fido2Credentials A list of FIDO 2 credentials (nullable).
+         * @property httpAuthenticationEnabled If HTTP authentication is used for the login
+         * (nullable).
          */
         @Serializable
         data class Login(
@@ -1000,6 +1009,9 @@ data class SyncResponseJson(
 
             @SerialName("fido2Credentials")
             val fido2Credentials: List<Fido2Credential>?,
+
+            @SerialName("httpAuthenticationEnabled")
+            val httpAuthenticationEnabled: Boolean?,
         ) {
             /**
              * Represents a URI in the vault response.

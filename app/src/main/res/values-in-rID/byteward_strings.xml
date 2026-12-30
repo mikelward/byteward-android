@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Anda menggunakan browser yang memerlukan izin khusus agar Byteward dapat mengisi otomatis sandi Anda.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Anda menggunakan browser yang memerlukan izin khusus agar Byteward dapat mengisi otomatis sandi Anda.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Anda menggunakan browser yang memerlukan izin khusus agar Byteward dapat mengisi otomatis sandi Anda. Aktifkan integrasi isi otomatis pilihan Anda di bawah ini.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Anda menggunakan browser yang memerlukan izin khusus agar Byteward dapat mengisi otomatis sandi Anda. Aktifkan isi otomatis pada semua browser yang terpasang untuk melanjutkan.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Sekarang Anda dapat menjelajahi semua yang ditawarkan Byteward dan mulai mengelola sandi Anda dengan aman.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Menggunakan sertifikat sistem kurang aman dibanding menyimpan sertifikat dengan Byteward. Jika dilanjutkan, akan ditampilkan daftar sertifikat sistem yang tersedia bila sudah terpasang.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Skema warna ini otomatis menerapkan warna sistem ke Byteward berdasarkan wallpaper Anda saat ini. Pilihan warna ini mungkin tidak memenuhi semua pedoman aksesibilitas.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward tidak dapat mendekripsi file ini, sehingga pratinjau tidak dapat ditampilkan.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward memerlukan akses jaringan lokal untuk sinkronisasi dengan server Anda. Tanpa izin ini, aplikasi tidak akan dapat terhubung.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Tanpa izin ini, Byteward tidak akan dapat terhubung dan sinkronisasi dengan server Anda. Anda dapat mengaktifkannya di pengaturan perangkat Anda.</string>
-    <string name="weve_made_a_security_update">Kami telah membuat pembaruan keamanan. Konfirmasi biometrik Anda lagi untuk tetap menggunakannya saat membuka kunci Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward dapat menyarankan kata sandi dan kredensial lainnya saat Anda masuk ke aplikasi dan situs web.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

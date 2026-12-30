@@ -201,11 +201,17 @@ class UserNotificationPolicyManagerTest {
     }
 
     @Test
-    fun `displayDataFlow should have an initial value matching displayData`() {
+    fun `displayDataFlow should emit a value matching displayData when collected`() = runTest {
         fakeAuthDiskSource.userState = SINGLE_USER_STATE
         setPolicies(createPolicy())
 
-        assertEquals(EXPECTED_DISPLAY_DATA, userNotificationPolicyManager.displayDataFlow.value)
+        userNotificationPolicyManager.displayDataFlow.test {
+            assertEquals(EXPECTED_DISPLAY_DATA, expectMostRecentItem())
+        }
+        assertEquals(
+            EXPECTED_DISPLAY_DATA,
+            userNotificationPolicyManager.displayDataFlow.value,
+        )
     }
 
     @Test
@@ -397,6 +403,7 @@ private fun createAccount(userId: String): AccountJson = AccountJson(
         userDecryptionOptions = null,
         isTwoFactorEnabled = false,
         creationDate = Instant.parse("2024-09-13T01:00:00.00Z"),
+        premiumTrialEndDate = null,
     ),
     settings = AccountJson.Settings(
         environmentUrlData = EnvironmentUrlDataJson.DEFAULT_US,

@@ -272,10 +272,10 @@ fun createLoginContent(isEmpty: Boolean): VaultItemState.ViewState.Content.ItemT
         )
             .takeUnless { isEmpty },
         uris = if (isEmpty) {
-            emptyList()
+            persistentListOf()
         } else {
-            listOf(
-                VaultItemState.ViewState.Content.ItemType.Login.UriData(
+            persistentListOf(
+                VaultItemState.ViewState.Content.ItemType.Login.UriData.Website(
                     uri = "www.example.com",
                     isCopyable = true,
                     isLaunchable = true,
@@ -296,6 +296,7 @@ fun createLoginContent(isEmpty: Boolean): VaultItemState.ViewState.Content.ItemT
             .asText("Oct 27, 2023, 12:00\u202FPM")
             .takeUnless { isEmpty },
         canViewTotpCode = true,
+        isTotpProvidedByOrganization = false,
     )
 
 fun createIdentityContent(

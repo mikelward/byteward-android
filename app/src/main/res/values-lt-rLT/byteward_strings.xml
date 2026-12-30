@@ -28,7 +28,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Naudojate naršyklę, kuriai reikalingi specialūs leidimai, kad „Byteward“ galėtų automatiškai užpildyti jūsų slaptažodžius.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Naudojate naršykles, kurioms reikalingi specialūs leidimai, kad „Byteward“ galėtų automatiškai užpildyti jūsų slaptažodžius.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Naudojate naršyklę, kuriai reikalingi specialūs leidimai, kad „Byteward“ galėtų automatiškai užpildyti jūsų slaptažodžius. Žemiau įjunkite norimą automatinio pildymo integraciją.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Naudojate naršykles, kurioms reikalingi specialūs leidimai, kad „Byteward“ galėtų automatiškai užpildyti jūsų slaptažodžius. Norėdami tęsti, įjunkite automatinį pildymą visose įdiegtose naršyklėse.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Dabar galite išbandyti viską, ką siūlo „Byteward“, ir pradėti saugiai tvarkyti savo slaptažodžius.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Sistemos sertifikato naudojimas yra mažiau saugus nei sertifikato saugojimas su „Byteward“. Tęsiant bus rodomas galimų sistemos sertifikatų sąrašas, jei toks jau yra įdiegtas.</string>
     <string name="dynamic_colors_may_not_adhere_to_accessibility_guidelines">Ši spalvų schema automatiškai pritaiko sistemos spalvas „Byteward“ pagal jūsų dabartinį darbalaukio foną. Šios spalvos gali neatitikti visų prieinamumo gairių.</string>
@@ -37,5 +37,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">„Byteward“ nepavyko iššifruoti šio failo, todėl peržiūra negali būti rodoma.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">„Byteward“ reikalinga prieiga prie vietinio tinklo, kad sinchronizuotųsi su jūsų serveriu. Be šio leidimo programa negalės prisijungti.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Be šio leidimo „Byteward“ negalės prisijungti ir sinchronizuotis su jūsų serveriu. Tai galite įjungti savo įrenginio nustatymuose.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">„Byteward“ gali pasiūlyti jūsų slaptažodžius ir kitus prisijungimo duomenis, kai prisijungiate prie programų ir svetainių.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

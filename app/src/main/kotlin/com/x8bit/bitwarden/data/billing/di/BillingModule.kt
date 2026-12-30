@@ -2,12 +2,15 @@ package com.x8bit.bitwarden.data.billing.di
 
 import android.content.Context
 import com.bitwarden.core.data.manager.dispatcher.DispatcherManager
+import com.bitwarden.data.manager.appstate.AppStateManager
 import com.bitwarden.network.service.BillingService
 import com.x8bit.bitwarden.data.auth.datasource.disk.AuthDiskSource
 import com.x8bit.bitwarden.data.billing.manager.PlayBillingManager
 import com.x8bit.bitwarden.data.billing.manager.PlayBillingManagerImpl
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManagerImpl
+import com.x8bit.bitwarden.data.billing.manager.PremiumTrialManager
+import com.x8bit.bitwarden.data.billing.manager.PremiumTrialManagerImpl
 import com.x8bit.bitwarden.data.billing.repository.BillingRepository
 import com.x8bit.bitwarden.data.billing.repository.BillingRepositoryImpl
 import com.x8bit.bitwarden.data.platform.datasource.disk.SettingsDiskSource
@@ -70,6 +73,26 @@ object BillingModule {
         featureFlagManager = featureFlagManager,
         environmentRepository = environmentRepository,
         pushManager = pushManager,
+        clock = clock,
+        dispatcherManager = dispatcherManager,
+    )
+
+    @Provides
+    @Singleton
+    fun providePremiumTrialManager(
+        authDiskSource: AuthDiskSource,
+        settingsDiskSource: SettingsDiskSource,
+        featureFlagManager: FeatureFlagManager,
+        premiumStateManager: PremiumStateManager,
+        appStateManager: AppStateManager,
+        clock: Clock,
+        dispatcherManager: DispatcherManager,
+    ): PremiumTrialManager = PremiumTrialManagerImpl(
+        authDiskSource = authDiskSource,
+        settingsDiskSource = settingsDiskSource,
+        featureFlagManager = featureFlagManager,
+        premiumStateManager = premiumStateManager,
+        appStateManager = appStateManager,
         clock = clock,
         dispatcherManager = dispatcherManager,
     )

@@ -74,10 +74,16 @@ class SendViewModel @Inject constructor(
                 viewState = SendState.ViewState.Loading,
                 dialogState = null,
                 isPullToRefreshSettingEnabled = settingsRepo.getPullToRefreshEnabledFlow().value,
+                policyDisablesRemovePassword = effectiveSendPolicy.disablesRemovePassword,
                 policyDisablesSend = effectiveSendPolicy.disableSend,
                 singleAllowedSendType = effectiveSendPolicy.singleAllowedSendType,
                 isRefreshing = false,
                 isPremiumUser = authRepo.userStateFlow.value?.activeAccount?.isPremium == true,
+                isPremiumTrialActive = authRepo
+                    .userStateFlow
+                    .value
+                    ?.activeAccount
+                    ?.isPremiumTrialActive == true,
                 isUpgradedToPremiumCardEligible = false,
             )
         },
@@ -197,7 +203,11 @@ class SendViewModel @Inject constructor(
 
     private fun handleUserStateReceive(action: SendAction.Internal.UserStateReceive) {
         mutableStateFlow.update {
-            it.copy(isPremiumUser = action.userState?.activeAccount?.isPremium == true)
+            val activeAccount = action.userState?.activeAccount
+            it.copy(
+                isPremiumUser = activeAccount?.isPremium == true,
+                isPremiumTrialActive = activeAccount?.isPremiumTrialActive == true,
+            )
         }
     }
 
@@ -276,6 +286,7 @@ class SendViewModel @Inject constructor(
                             .data
                             ?.toViewState(
                                 baseWebSendUrl = environmentRepo.environment.baseWebSendUrl,
+                                policyDisablesRemovePassword = state.policyDisablesRemovePassword,
                             )
                             ?: SendState.ViewState.Error(
                                 message = BitwardenString.generic_error_message.asText(),
@@ -294,6 +305,7 @@ class SendViewModel @Inject constructor(
                     it.copy(
                         viewState = data.toViewState(
                             baseWebSendUrl = environmentRepo.environment.baseWebSendUrl,
+                            policyDisablesRemovePassword = it.policyDisablesRemovePassword,
                         ),
                         dialogState = null,
                         isRefreshing = false,
@@ -312,6 +324,7 @@ class SendViewModel @Inject constructor(
                     it.copy(
                         viewState = dataState.data.toViewState(
                             baseWebSendUrl = environmentRepo.environment.baseWebSendUrl,
+                            policyDisablesRemovePassword = it.policyDisablesRemovePassword,
                         ),
                     )
                 }
@@ -320,11 +333,24 @@ class SendViewModel @Inject constructor(
     }
 
     private fun handlePolicyUpdateReceive(action: SendAction.Internal.PolicyUpdateReceive) {
+        val policyDisablesRemovePassword = action.effectiveSendPolicy.disablesRemovePassword
         mutableStateFlow.update {
             it.copy(
+                policyDisablesRemovePassword = policyDisablesRemovePassword,
                 policyDisablesSend = action.effectiveSendPolicy.disableSend,
                 singleAllowedSendType = action.effectiveSendPolicy.singleAllowedSendType,
             )
+        }
+        // The overflow actions depend on the policy, so the items are rebuilt from the latest data.
+        vaultRepo.sendDataStateFlow.value.data?.let { data ->
+            mutableStateFlow.update {
+                it.copy(
+                    viewState = data.toViewState(
+                        baseWebSendUrl = environmentRepo.environment.baseWebSendUrl,
+                        policyDisablesRemovePassword = policyDisablesRemovePassword,
+                    ),
+                )
+            }
         }
     }
 
@@ -463,7 +489,13 @@ class SendViewModel @Inject constructor(
 
     private fun handleUpgradeToPremiumClick() {
         mutableStateFlow.update { it.copy(dialogState = null) }
-        sendEvent(SendEvent.NavigateToPlanModal)
+        if (premiumStateManager.isInAppUpgradeAvailable()) {
+            sendEvent(SendEvent.NavigateToPlanModal)
+        } else {
+            sendEvent(
+                SendEvent.NavigateToUrl(url = premiumStateManager.webVaultUpgradeToPremiumUrl),
+            )
+        }
     }
 
     private fun handleTextTypeClick() {
@@ -519,11 +551,13 @@ data class SendState(
     val viewState: ViewState,
     val dialogState: DialogState?,
     private val isPullToRefreshSettingEnabled: Boolean,
+    val policyDisablesRemovePassword: Boolean,
     val policyDisablesSend: Boolean,
     val singleAllowedSendType: SendItemType?,
     val isRefreshing: Boolean,
     val isPremiumUser: Boolean,
     val isUpgradedToPremiumCardEligible: Boolean = false,
+    val isPremiumTrialActive: Boolean,
 ) : Parcelable {
     /**
      * Whether the search icon should be shown.

@@ -27,7 +27,7 @@
     <string name="browser_requires_special_permissions_for_bitwarden_singular">Tu izmanto pārlūku, kas pieprasa Byteward īpašas atļaujas, lai automātiski aizpildītu paroles.</string>
     <string name="browser_requires_special_permissions_for_bitwarden_plural">Tu izmanto pārlūkus, kas pieprasa Byteward īpašas atļaujas, lai automātiski aizpildītu paroles.</string>
     <string name="youre_using_a_browser_that_requires_special_permissions_singular">Tu izmanto pārlūku, kas pieprasta Byteward īpašas atļaujas, lai automātiski aizpildītu paroles. Zemāk jāiespējo vēlamā automātiskās aizpildes iekļaušana.</string>
-    <string name="youre_using_a_browser_that_requires_special_permissions_plural">Tu izmanto pārlūkus, kas pieprasa Byteward īpašas atļaujas, lai automātiski aizpildītu paroles. Visos uzstādītajos pārlūkos jāiespējo automātiskā aizpilde, lai turpinātu.</string>
+    <string name="youre_using_browsers_that_require_special_permissions_plural">You’re using browsers that require special permissions for Byteward to autofill your passwords. Enable your preferred autofill integration below.</string>
     <string name="what_bitwarden_has_to_offer">Tagad var izmantot automātisko aizpildi, lai pieteiktos lietotnēs un tīmekļvietnēs ar savām saglabātajām parolēm. Tagad ir izpētāms viss pārējais, kas ir Byteward piedāvājumā.</string>
     <string name="system_certificates_are_not_as_secure_as_importing_certificates_to_bitwarden">Sistēmas sertifikāta izmantošana ir mazāk droša kā sertifikāta glabāšana ar Byteward. Turpinot tiks attēlots pieejamo sistēmas sertifikātu saraksts, ja kāds jau ir uzstādīts.</string>
     <string name="trusted_by_you_learn_more">Šīs ir lietotnes vai pārlūki, kam Byteward pēc noklusējuma neuzticas, bet TU uzticies, lai veiktu darbības ar piekļuves atslēgām.</string>
@@ -35,5 +35,7 @@
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">Byteward nevarēja atšifrēt šo datni, tāpēc priekšskatījumu nevar parādīt.</string>
     <string name="bitwarden_needs_local_network_access_to_sync_with_your_server">Byteward ir nepieciešama piekļuve vietējam tīklam, lai vienādotu ar serveri. Bez šīs atļaujas lietotne nevarēs izveidot savienojumu.</string>
     <string name="without_this_permission_bitwarden_wont_be_able_to_sync_with_your_server">Bez šīs atļaujas Byteward nevarēs izveidot savienojumu un vienādot ar serveri. To var iespējot ierīces iestatījumos.</string>
-    <string name="weve_made_a_security_update">We’ve made a security update. Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="confirm_your_biometrics_again_to_keep_using_them">Confirm your biometrics again to keep using them to unlock Byteward.</string>
+    <string name="bitwarden_can_suggest_your_passwords_and_other_credentials">Byteward var ieteikt paroles un citus pieteikšanās datus, kad piesakies lietotnēs un tīmekļvietnēs.</string>
+    <string name="x_needs_one_more_setting_before_bitwarden_can_fill_your_passwords">%1$s needs one more setting before Byteward can fill your passwords.</string>
 </resources>

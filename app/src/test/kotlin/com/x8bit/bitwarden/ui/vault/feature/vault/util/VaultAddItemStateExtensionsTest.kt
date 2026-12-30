@@ -25,14 +25,14 @@ import com.x8bit.bitwarden.ui.vault.model.VaultCardExpirationMonth
 import com.x8bit.bitwarden.ui.vault.model.VaultCollection
 import com.x8bit.bitwarden.ui.vault.model.VaultIdentityTitle
 import com.x8bit.bitwarden.ui.vault.model.VaultLinkedFieldType
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @Suppress("LargeClass")
 class VaultAddItemStateExtensionsTest {
@@ -53,10 +53,11 @@ class VaultAddItemStateExtensionsTest {
             type = VaultAddEditState.ViewState.Content.ItemType.Login(
                 username = "mockUsername-1",
                 password = "mockPassword-1",
-                uriList = listOf(
+                uriList = persistentListOf(
                     UriItem(
                         id = "testId",
                         uri = "mockUri-1",
+                        desktopAppDisplay = null,
                         match = UriMatchType.DOMAIN,
                         checksum = null,
                     ),
@@ -149,8 +150,14 @@ class VaultAddItemStateExtensionsTest {
             type = VaultAddEditState.ViewState.Content.ItemType.Login(
                 username = "mockUsername-1",
                 password = "mockPassword-1",
-                uriList = listOf(
-                    UriItem(id = "TestId", uri = "mockUri-1", match = null, checksum = null),
+                uriList = persistentListOf(
+                    UriItem(
+                        id = "TestId",
+                        uri = "mockUri-1",
+                        desktopAppDisplay = null,
+                        match = null,
+                        checksum = null,
+                    ),
                 ),
                 totp = "otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example",
             ),
@@ -225,6 +232,43 @@ class VaultAddItemStateExtensionsTest {
                 ),
             ),
             result,
+        )
+    }
+
+    @Test
+    fun `toCipherView should preserve httpAuthenticationEnabled from the original cipher`() {
+        val cipherView = DEFAULT_LOGIN_CIPHER_VIEW.copy(
+            login = requireNotNull(DEFAULT_LOGIN_CIPHER_VIEW.login).copy(
+                httpAuthenticationEnabled = true,
+            ),
+        )
+        val viewState = VaultAddEditState.ViewState.Content(
+            common = VaultAddEditState.ViewState.Content.Common(
+                originalCipher = cipherView,
+                name = "mockName-1",
+                selectedOwnerId = "mockOwnerId-1",
+            ),
+            isIndividualVaultDisabled = false,
+            type = VaultAddEditState.ViewState.Content.ItemType.Login(
+                username = "mockUsername-1",
+                password = "mockPassword-1",
+            ),
+        )
+
+        val result = viewState.toCipherView(clock = FIXED_CLOCK, isPremiumUser = true)
+
+        assertEquals(
+            LoginView(
+                username = "mockUsername-1",
+                password = "mockPassword-1",
+                passwordRevisionDate = FIXED_CLOCK.instant(),
+                uris = null,
+                totp = null,
+                autofillOnPageLoad = false,
+                httpAuthenticationEnabled = true,
+                fido2Credentials = null,
+            ),
+            result.login,
         )
     }
 
