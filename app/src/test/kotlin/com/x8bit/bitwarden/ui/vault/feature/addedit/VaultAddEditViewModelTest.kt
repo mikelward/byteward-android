@@ -53,6 +53,8 @@ import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManagerImpl
+import com.x8bit.bitwarden.data.platform.manager.applink.AppLoginWebsite
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
 import com.x8bit.bitwarden.data.platform.manager.model.CoachMarkTourType
@@ -152,6 +154,9 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         every { initialAutofillDialogShown } returns true
         every { isUnlockWithPinEnabled } returns false
         every { defaultUriMatchType } returns UriMatchTypeModel.EXACT
+    }
+    private val appWebsiteManager: AppWebsiteManager = mockk {
+        every { getLoginWebsites(packageName = any()) } returns emptyList()
     }
     private val defaultLoginUsernameManager: DefaultLoginUsernameManager = mockk {
         every { getDefaultLoginUsername(organizationId = any()) } returns ""
@@ -791,6 +796,30 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         verify(exactly = 1) {
             vaultRepository.vaultDataStateFlow
         }
+    }
+
+    @Test
+    fun `initial add state should include the app's website when saving from an app`() = runTest {
+        every { appWebsiteManager.getLoginWebsites(packageName = "com.example.shop") } returns
+            listOf(AppLoginWebsite(uri = "https://example.com", isExactHostOnly = false))
+        specialCircumstanceManager.specialCircumstance = SpecialCircumstance.AutofillSave(
+            autofillSaveItem = AutofillSaveItem.Login(
+                username = "username",
+                password = "password",
+                uri = "androidapp://com.example.shop",
+            ),
+        )
+
+        val viewModel = createAddVaultItemViewModel(
+            savedStateHandle = createSavedStateHandleWithState(state = null),
+        )
+
+        val content = viewModel.stateFlow.value.viewState as VaultAddEditState.ViewState.Content
+        val login = content.type as VaultAddEditState.ViewState.Content.ItemType.Login
+        assertEquals(
+            listOf("androidapp://com.example.shop", "https://example.com"),
+            login.uriList.map { it.uri },
+        )
     }
 
     @Test
@@ -6767,6 +6796,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             environmentRepository = environmentRepository,
             premiumStateManager = premiumStateManager,
             defaultLoginUsernameManager = defaultLoginUsernameManager,
+            appWebsiteManager = appWebsiteManager,
         )
 
     private fun setupDefaultLoginUsernames(family: String = "family@example.com") {

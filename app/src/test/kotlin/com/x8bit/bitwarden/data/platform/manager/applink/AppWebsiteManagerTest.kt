@@ -6,6 +6,7 @@ import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState
 import android.os.Build
 import com.bitwarden.core.util.isBuildVersionAtLeast
+import com.x8bit.bitwarden.data.platform.manager.ResourceCacheManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -24,7 +25,16 @@ class AppWebsiteManagerTest {
         } returns domainVerificationManager
     }
 
-    private val appWebsiteManager: AppWebsiteManager = AppWebsiteManagerImpl(context = context)
+    private val resourceCacheManager: ResourceCacheManager = mockk {
+        every { domainExceptionSuffixes } returns emptyList()
+        every { domainNormalSuffixes } returns listOf("com", "org", "example", "uk", "co.uk")
+        every { domainWildCardSuffixes } returns emptyList()
+    }
+
+    private val appWebsiteManager: AppWebsiteManager = AppWebsiteManagerImpl(
+        context = context,
+        resourceCacheManager = resourceCacheManager,
+    )
 
     @BeforeEach
     fun setup() {
@@ -108,6 +118,67 @@ class AppWebsiteManagerTest {
         verify(exactly = 0) {
             domainVerificationManager.getDomainVerificationUserState(any())
         }
+    }
+
+    @Test
+    fun `getLoginWebsites should return only the app's own website when Android verified it`() {
+        setupVerifiedHosts("links.shared.example", "www.example.org")
+
+        assertEquals(
+            listOf(AppLoginWebsite(uri = "https://example.org", isExactHostOnly = false)),
+            appWebsiteManager.getLoginWebsites(packageName = PACKAGE_NAME),
+        )
+    }
+
+    @Test
+    fun `getLoginWebsites should limit other websites to their exact host`() {
+        setupVerifiedHosts("shop.shared.example", "login.other.com")
+
+        assertEquals(
+            listOf(
+                AppLoginWebsite(uri = "https://login.other.com", isExactHostOnly = true),
+                AppLoginWebsite(uri = "https://shop.shared.example", isExactHostOnly = true),
+            ),
+            appWebsiteManager.getLoginWebsites(packageName = PACKAGE_NAME),
+        )
+    }
+
+    @Test
+    fun `getLoginWebsites should not treat a public suffix as the app's own website`() {
+        setupVerifiedHosts("shop.co.uk", packageName = "uk.co.shop")
+
+        assertEquals(
+            listOf(AppLoginWebsite(uri = "https://shop.co.uk", isExactHostOnly = true)),
+            appWebsiteManager.getLoginWebsites(packageName = "uk.co.shop"),
+        )
+    }
+
+    @Test
+    fun `getLoginWebsites should return at most five websites`() {
+        setupVerifiedHosts(*Array(size = 8) { "shop$it.example" })
+
+        assertEquals(5, appWebsiteManager.getLoginWebsites(packageName = PACKAGE_NAME).size)
+    }
+
+    @Test
+    fun `getLoginWebsites should return nothing when the app has no verified websites`() {
+        setupVerifiedHosts()
+
+        assertEquals(
+            emptyList<AppLoginWebsite>(),
+            appWebsiteManager.getLoginWebsites(packageName = PACKAGE_NAME),
+        )
+    }
+
+    private fun setupVerifiedHosts(vararg hosts: String, packageName: String = PACKAGE_NAME) {
+        val userState: DomainVerificationUserState = mockk {
+            every { hostToStateMap } returns hosts.associateWith {
+                DomainVerificationUserState.DOMAIN_STATE_VERIFIED
+            }
+        }
+        every {
+            domainVerificationManager.getDomainVerificationUserState(packageName)
+        } returns userState
     }
 }
 
