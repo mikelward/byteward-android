@@ -15,4 +15,14 @@ interface AppWebsiteManager {
      * Android 11 or older, which can't tell us.
      */
     fun getVerifiedHosts(packageName: String): Set<String>
+
+    /**
+     * Returns the verified websites to save with a new login for the app with the given
+     * [packageName].
+     *
+     * If the app's package name is also the reverse of a verified domain, that is the app's own
+     * website and it's the only one returned. The others may be on a domain that many apps share,
+     * such as a link shortener, so they are only for that exact host.
+     */
+    fun getLoginWebsites(packageName: String): List<AppLoginWebsite>
 }

@@ -183,7 +183,11 @@ object PlatformManagerModule {
     @Singleton
     fun provideAppWebsiteManager(
         @ApplicationContext context: Context,
-    ): AppWebsiteManager = AppWebsiteManagerImpl(context = context)
+        resourceCacheManager: ResourceCacheManager,
+    ): AppWebsiteManager = AppWebsiteManagerImpl(
+        context = context,
+        resourceCacheManager = resourceCacheManager,
+    )
 
     @Provides
     @Singleton

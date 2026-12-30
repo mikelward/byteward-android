@@ -43,6 +43,7 @@ import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
+import com.x8bit.bitwarden.data.platform.manager.applink.AppWebsiteManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
 import com.x8bit.bitwarden.data.platform.manager.model.CoachMarkTourType
@@ -77,6 +78,7 @@ import com.x8bit.bitwarden.ui.vault.feature.addedit.model.CustomFieldAction
 import com.x8bit.bitwarden.ui.vault.feature.addedit.model.CustomFieldType
 import com.x8bit.bitwarden.ui.vault.feature.addedit.model.UriItem
 import com.x8bit.bitwarden.ui.vault.feature.addedit.model.toCustomField
+import com.x8bit.bitwarden.ui.vault.feature.addedit.util.addAppWebsites
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.appendFolderAndOwnerData
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toAvailableFolders
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toDefaultAddTypeContent
@@ -156,6 +158,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
     private val environmentRepository: EnvironmentRepository,
     private val premiumStateManager: PremiumStateManager,
     private val defaultLoginUsernameManager: DefaultLoginUsernameManager,
+    appWebsiteManager: AppWebsiteManager,
 ) : BaseViewModel<VaultAddEditState, VaultAddEditEvent, VaultAddEditAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE]
@@ -206,11 +209,16 @@ class VaultAddEditViewModel @AssistedInject constructor(
                     is VaultAddEditType.AddItem -> {
                         autofillSelectionData
                             ?.toDefaultAddTypeContent(isIndividualVaultDisabled)
-                            ?: autofillSaveItem?.toDefaultAddTypeContent(isIndividualVaultDisabled)
-                            ?: providerCreateCredentialRequest?.toDefaultAddTypeContent(
-                                attestationOptions = fido2AttestationOptions,
-                                isIndividualVaultDisabled = isIndividualVaultDisabled,
-                            )
+                            ?.addAppWebsites(appWebsiteManager)
+                            ?: autofillSaveItem
+                                ?.toDefaultAddTypeContent(isIndividualVaultDisabled)
+                                ?.addAppWebsites(appWebsiteManager)
+                            ?: providerCreateCredentialRequest
+                                ?.toDefaultAddTypeContent(
+                                    attestationOptions = fido2AttestationOptions,
+                                    isIndividualVaultDisabled = isIndividualVaultDisabled,
+                                )
+                                ?.addAppWebsites(appWebsiteManager)
                             ?: totpData?.toDefaultAddTypeContent(isIndividualVaultDisabled)
                             ?: VaultAddEditState.ViewState.Content(
                                 common = VaultAddEditState.ViewState.Content.Common(
