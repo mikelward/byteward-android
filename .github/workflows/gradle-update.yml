@@ -42,6 +42,13 @@ jobs:
     # and an environment secret reaches a called workflow no other way.
     secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
+      # androidlog, the debug log behind bug reports, is published to a branch
+      # of its own repository rather than to Maven Central.
+      extra-repositories: |
+        https://raw.githubusercontent.com/mikelward/androidlog/maven
+      no-cooldown-for: |
+        com.mikelward.androidlog:logging-core
+        com.mikelward.androidlog:logging-android
       # Upstream locks the build's own dependencies, so nothing Gradle
       # evaluates works until the lockfiles match the new versions, and the
       # shared workflow regenerates only after its checks. The lockfile step

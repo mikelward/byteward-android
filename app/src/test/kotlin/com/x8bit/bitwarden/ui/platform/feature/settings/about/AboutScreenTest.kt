@@ -103,11 +103,35 @@ class AboutScreenTest : BitwardenComposeTest() {
         }
     }
 
+    @Test
+    fun `on send bug report click should emit SendBugReportClick`() {
+        composeTestRule
+            .onNodeWithText("Send bug report")
+            .performScrollTo()
+            .performClick()
+        verify { viewModel.trySendAction(AboutAction.SendBugReportClick) }
+    }
+
+    @Test
+    fun `bug report dialog should show the report and emit an action for each button`() {
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
+
+        mutableStateFlow.update { it.copy(bugReportText = "mockReport") }
+
+        composeTestRule
+            .onNodeWithText("mockReport", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        verify { viewModel.trySendAction(AboutAction.BugReportDismiss) }
+        composeTestRule.onNodeWithText("Share").performClick()
+        verify { viewModel.trySendAction(AboutAction.ShareBugReportClick) }
+    }
+
     @Suppress("MaxLineLength")
     @Test
     fun `on bitwarden help center click should display confirmation dialog and confirm click should emit HelpCenterClick`() {
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Bitwarden help center").performClick()
+        composeTestRule.onNodeWithText("Bitwarden help center").performScrollTo().performClick()
         composeTestRule.onNode(isDialog()).assertExists()
         composeTestRule
             .onAllNodesWithText("Continue")
@@ -123,7 +147,7 @@ class AboutScreenTest : BitwardenComposeTest() {
     @Test
     fun `on privacy policy click should display confirmation dialog and confirm click should emit PrivacyPolicyClick`() {
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Privacy Policy").performClick()
+        composeTestRule.onNodeWithText("Privacy Policy").performScrollTo().performClick()
         composeTestRule.onNode(isDialog()).assertExists()
         composeTestRule
             .onAllNodesWithText("Continue")
@@ -139,7 +163,7 @@ class AboutScreenTest : BitwardenComposeTest() {
     @Test
     fun `on bitwarden web vault click should display confirmation dialog and confirm click should emit WebVaultClick`() {
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Bitwarden web vault").performClick()
+        composeTestRule.onNodeWithText("Bitwarden web vault").performScrollTo().performClick()
         composeTestRule.onNode(isDialog()).assertExists()
         composeTestRule
             .onAllNodesWithText("Continue")

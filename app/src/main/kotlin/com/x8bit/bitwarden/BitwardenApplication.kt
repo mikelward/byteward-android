@@ -10,6 +10,7 @@ import com.x8bit.bitwarden.data.auth.manager.AuthRequestNotificationManager
 import com.x8bit.bitwarden.data.autofill.manager.FillAssistManager
 import com.x8bit.bitwarden.data.platform.datasource.disk.legacy.DiskSourceMigrationLogger
 import com.x8bit.bitwarden.data.platform.manager.LogsManager
+import com.x8bit.bitwarden.data.platform.manager.bugreport.BytewardLog
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
 import com.x8bit.bitwarden.data.platform.manager.network.NetworkConfigManager
 import com.x8bit.bitwarden.data.platform.manager.restriction.RestrictionManager
@@ -58,6 +59,8 @@ class BitwardenApplication : Application(), SingletonImageLoader.Factory {
     lateinit var imageLoader: Lazy<ImageLoader>
 
     override fun onCreate() {
+        // Byteward: first, so that bug reports include what goes wrong while starting.
+        BytewardLog.start(context = this)
         super.onCreate()
         // These must be initialized in order to ensure that the restrictionManager does not
         // override the environmentRepository values.

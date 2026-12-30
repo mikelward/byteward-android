@@ -33,6 +33,7 @@ import com.bitwarden.ui.platform.base.util.mirrorIfRtl
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.components.appbar.BitwardenTopAppBar
 import com.bitwarden.ui.platform.components.button.model.BitwardenHelpButtonData
+import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.row.BitwardenExternalLinkRow
 import com.bitwarden.ui.platform.components.row.BitwardenPushRow
@@ -47,6 +48,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.R
 
 /**
  * Displays the about screen.
@@ -86,6 +88,18 @@ fun AboutScreen(
         }
     }
 
+    state.bugReportText?.let { bugReportText ->
+        BitwardenTwoButtonDialog(
+            title = stringResource(id = R.string.send_bug_report),
+            message = stringResource(id = R.string.check_the_bug_report) + "\n\n" + bugReportText,
+            confirmButtonText = stringResource(id = BitwardenString.share),
+            dismissButtonText = stringResource(id = BitwardenString.cancel),
+            onConfirmClick = { viewModel.trySendAction(AboutAction.ShareBugReportClick) },
+            onDismissClick = { viewModel.trySendAction(AboutAction.BugReportDismiss) },
+            onDismissRequest = { viewModel.trySendAction(AboutAction.BugReportDismiss) },
+        )
+    }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     BitwardenScaffold(
         modifier = Modifier
@@ -121,6 +135,7 @@ fun AboutScreen(
             onViewRecordedLogsClick = {
                 viewModel.trySendAction(AboutAction.ViewRecordedLogsClick)
             },
+            onSendBugReportClick = { viewModel.trySendAction(AboutAction.SendBugReportClick) },
             onVersionClick = { viewModel.trySendAction(AboutAction.VersionClick) },
             onWebVaultClick = { viewModel.trySendAction(AboutAction.WebVaultClick) },
         )
@@ -138,6 +153,7 @@ private fun AboutScreenContent(
     onFlightRecorderCheckedChange: (Boolean) -> Unit,
     onFlightRecorderTooltipClick: () -> Unit,
     onViewRecordedLogsClick: () -> Unit,
+    onSendBugReportClick: () -> Unit,
     onVersionClick: () -> Unit,
     onWebVaultClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -159,6 +175,16 @@ private fun AboutScreenContent(
             onFlightRecorderTooltipClick = onFlightRecorderTooltipClick,
             onViewRecordedLogsClick = onViewRecordedLogsClick,
         )
+        BitwardenTextRow(
+            text = stringResource(id = R.string.send_bug_report),
+            onClick = onSendBugReportClick,
+            cardStyle = CardStyle.Full,
+            modifier = Modifier
+                .testTag(tag = "SendBugReportRow")
+                .standardHorizontalMargin()
+                .fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(height = 8.dp))
         BitwardenExternalLinkRow(
             text = stringResource(id = BitwardenString.bitwarden_help_center),
             onConfirmClick = onHelpCenterClick,
@@ -345,6 +371,7 @@ private fun AboutScreenContent_preview() {
             onFlightRecorderCheckedChange = { },
             onFlightRecorderTooltipClick = {},
             onViewRecordedLogsClick = {},
+            onSendBugReportClick = {},
             onVersionClick = {},
             onWebVaultClick = {},
         )
