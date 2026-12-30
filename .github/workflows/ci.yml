@@ -7,6 +7,9 @@ name: ci
 # an artifact, so a change can be installed and tried on a phone. Debug builds
 # use the debug keystore checked into the repo and install alongside the
 # release app (they carry a ".dev" package suffix).
+#
+# A push to main also publishes its APK as a GitHub prerelease, because an
+# artifact expires and can only be downloaded by someone signed in to GitHub.
 on:
   push:
     branches: [main]
@@ -22,7 +25,8 @@ on:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
-# Nothing here writes to the repository. `packages: read` is for the Bitwarden
+# Only `publish` writes to the repository, to create the prerelease.
+# `packages: read` is for the Bitwarden
 # SDK, which Gradle downloads from GitHub Packages with the workflow token.
 permissions:
   contents: read
@@ -55,6 +59,8 @@ jobs:
     timeout-minutes: 45
     needs: classify
     if: needs.classify.outputs.docs_only != 'true'
+    outputs:
+      version-code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -66,6 +72,18 @@ jobs:
       - name: Setup Android Build
         uses: ./.github/actions/setup-android-build
 
+      # The same scheme as release.yml. Android refuses to install an APK over
+      # one with a higher version code, so every build gets the next number.
+      - name: Set the version code
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          VERSION_CODE=$((100000 + RUN_NUMBER))
+          sed -i "s/^appVersionCode = .*/appVersionCode = \"$VERSION_CODE\"/" gradle/libs.versions.toml
+          grep -qx "appVersionCode = \"$VERSION_CODE\"" gradle/libs.versions.toml
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -76,6 +94,51 @@ jobs:
           name: byteward-android-debug
           path: app/build/outputs/apk/standard/debug/*.apk
           if-no-files-found: error
+
+  # Holds `contents: write`, so it runs nothing but the GitHub CLI on the APK.
+  publish:
+    name: Publish debug APK
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # create the prerelease
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: byteward-android-debug
+          path: dist
+
+      # The tag must not start with "v": that would look like a release tag,
+      # which release.yml builds and signs.
+      - name: Create the GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ needs.build.outputs.version-code }}
+        run: |
+          TAG="debug-$VERSION_CODE"
+          APK="byteward-debug-$VERSION_CODE.apk"
+          mv dist/*.apk "$APK"
+          # A re-run keeps its run number, so the prerelease may exist already,
+          # possibly as the draft an interrupted run left behind.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --draft=false
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Debug build of $GITHUB_SHA, for testing only.
+
+          It installs alongside the release app. Don't keep real passwords in it: debug
+          builds are signed with a public key and aren't protected like a release.
+          EOF
+          gh release create "$TAG" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Byteward for Android debug $VERSION_CODE" \
+            --notes-file notes.md \
+            --prerelease
 
   # The check the ruleset requires from this workflow. Always runs, always
   # reports: green only when the build succeeded, or when it was skipped and
