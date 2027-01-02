@@ -4,10 +4,6 @@ name: gradle-update
 # mikelward/gradle-update workflow: every gradle/libs.versions.toml entry
 # moves to the newest stable release within its current major version.
 #
-# Pinned to a reviewed commit, unlike the fleet's other consumers, because
-# this is a password manager: a change to gradle-update reaches this
-# repository only when someone reads it and moves the pin.
-#
 # Setup, once:
 #   - Create an environment named `update` holding UPDATE_APP_ID and
 #     UPDATE_APP_PRIVATE_KEY, and install that GitHub App on this repository.
@@ -32,7 +28,7 @@ concurrency:
 
 jobs:
   update:
-    uses: mikelward/gradle-update/.github/workflows/gradle-update.yml@b3c473fdef57e6954aec611b16560933a9663388 # main, 2026-12-29
+    uses: mikelward/gradle-update/.github/workflows/gradle-update.yml@main
     permissions:
       contents: write
       pull-requests: write
